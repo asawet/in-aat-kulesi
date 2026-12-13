@@ -25,3 +25,8 @@
 - 2026-12-13 — SPEC v2 aşama sırası Carbon önerisiyle: his → Rapier → meta → ses/karakter → ilçeler — yıkılma ekonomisi fiziğe bağlı
 - 2026-12-13 — Kira yalnız oynarken birikir (son tahsilattan en çok 300 s) — AFK para basma açığı (Carbon)
 - 2026-12-13 — Türkçe ses: Web Speech `tr*` sesi, yoksa WebAudio mırıltı — ücretsiz; cihazda Türkçe ses olmayabilir (Carbon)
+- 2026-12-13 — Jilet Serisi çarpanı yalnız kat puanına uygulanır, eski "kusursuz kombo" bonusu da korunur — v1 testleri bozulmasın; M4'te ₺ ekonomisine taşınacak
+- 2026-12-13 — Lazer rehber şimdilik her zaman açık (L3 düzeyi: renkli düşey ışın + beyaz çekirdek); seviye kısıtı M4 yükseltmeleriyle gelir — his önce test edilsin
+- 2026-12-13 — Hit-stop 70 ms, yalnız mükemmelde — bot hızını (≥15 kat/60 s) bozmayacak kadar kısa
+- 2026-12-13 — Konsol API'sine `simulate(s)` eklendi — arka plandaki Chrome rAF'ı ~1 FPS'e kısıyor; bot testi gerçek zamandan bağımsız olmalı
+- 2026-12-13 — Gölge türü PCFShadowMap — r187'de PCFSoft kaldırıldı (konsol uyarısı)

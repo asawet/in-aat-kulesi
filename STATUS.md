@@ -1,43 +1,41 @@
 # STATUS — 2026-12-13
 
 ## Güncel hedef
-Yer tutucu prototip hazır. Kullanıcı oynayıp onaylarsa sıradaki adım: Blender modelleri (kat, vinç, karakterler).
+SPEC v2 (Amasyalı Müteahhit). M1 görsel ✓, M2 hizalama ve his ✓. Sıradaki: M3 Rapier yıkılma.
 
 ## Bitenler
-- Ön deneme: Node 26, Vite 8, Three r187, Vitest çalışıyor; agy modelleri listede; Blender 5.3 MCP bağlı (ücretli üreticiler kapalı).
-- SPEC.md yazıldı; Carbon eleştirisi uygulandı (`docs/spec-elestiri.md`).
-- Oynanabilir döngü: sallanan vinç → bırak → iniş sınıflandırma (kusursuz / yerleşti / kaçtı), ağırlık merkezi yıkılması, esneme, rüzgâr, 3 can.
-- Mahalleli tepkileri: teyze, dayı, genç; 5 tür + yıkılma; çizgi roman balonu; aynı replik art arda gelmez.
-- Toz parçacıkları, dalgalanan çamaşır/perde, sallanan saksı, kamera sarsıntısı, hedef gölgesi.
-- Manzara: sokak, arabalar, ağaçlar, komşu binalar → kuşlar (~8. kat) → bulutlar → gün batımı (30. kat).
-- WebAudio sesleri: gümleme, alkış, düşüş, gıcırtı, pencere "tak"ı, çöküş.
+- Prototip: vinç → bırak → iniş, ağırlık merkezi yıkılması, esneme, rüzgâr, 3 can, mahalleli tepkileri, toz, sesler.
+- M1: Blender kat modülleri (3 varyant + çatı, `tools/blender/build_floor.py` → `public/models/floors.glb`),
+  Gemini ile üretilen dikişsiz dokular, sıva/tuğla/kir shader'ı, kiremit çatılı bitişik nizam mahalle, altın saat ışığı.
+- M2 (`src/alignment.js`): hizalama yüzdesi ve kademe (MÜKEMMEL ≥90 / ORTA / KÖTÜ <60), canlı HUD metresi
+  + "HİZALAMA: MÜKEMMEL (%94)" etiketi, Jilet Serisi ×1.0→×2.2 rozeti, lazer rehber (yeşil/turuncu/kırmızı),
+  70 ms hit-stop, "KIL PAYI! %88" yazısı. Ses düğmesi mobilde 44 px.
 
 ## Son test sonuçları (kanıt)
-- `npm test`: 20/20 geçti (Opus). `npm run build`: 0 uyarı, 0 hata.
-- Bot `?bot=1`: 60 s'de 31 kat, 0 kaçırma, ortalama FPS 144 (1536×720, Chrome), konsol hatası yok (Opus).
-- Bot `?bot=1&chaos=1`: 30 s'de 5 tepki türünün hepsi tetiklendi (kusursuz 1, sert 2, toz 2, sallantı 4, kaçırma 1).
-- 10 hızlı yeniden başlatma + sekme gizleme: mantık = sahne kat sayısı, gizliyken donuyor, hata yok.
-- Mobil 390×844 (iframe): bina, kanca, balon, HUD ekranda.
-- Görsel QA (Neon-high, `qa/neon-gorsel.md`): hedef ipucu eksikti → eklendi; "KUSURSUZ" yazısı katı kapatıyordu → alta alındı.
-- Lisans: tek bağımlılık three (MIT); `license-checker`daki "UNLICENSED" bizim private kök paketimiz.
+- `npm test` 24/24, `npm run build` 0 uyarı (Opus).
+- Bot `?bot=1` + `__game.simulate(60)`: 23 kat, 0 kaçırma, 23 mükemmel, seri ×2.2, 3600 adım 1.08 s'de (Opus).
+- Chaos (120 s simülasyon, 5 oyun): üç kademe de görüldü; tepkiler mükemmel 6, sert 9, toz 13, sallantı 6, kaçırma 1, yıkılma 4; sahne = mantık kat sayısı.
+- Mobil 390×844: HUD taşmıyor (374/374 px), ses düğmesi ≥44 px.
+- Görsel QA (Neon-high, qa/m2-*.jpg): etiket okunmuyordu → koyu zemin; ibre sonucu eziyordu → düzeltildi;
+  lazer silikti → kalınlaştı + beyaz çekirdek; mükemmel bölgesi + seri başlığı kontrastı artırıldı.
+- Not: Chrome penceresi arka plandayken rAF ~1 FPS'e düşüyor (oyun hatası değil); FPS ölçümü ön planda yapılmalı.
 
 ## Bilinen eksikler
-- Enkaz katlar birbirinin ve binanın içinden geçebilir; yere düşen kat basitçe yan yatar.
-- Çok yükseklerde (30+) ufuk çizgisi düz ve boş görünüyor.
-- Toz bulutu bazen konuşan karakterin önüne geçiyor.
-- Gerçek bir telefonda dokunmatik test yapılmadı.
+- Kıl payı (86–89) chaos botunda hiç tetiklenmedi; elle denenmeli.
+- Enkaz katlar birbirinin içinden geçebilir (M3 Rapier çözecek).
+- Ekonomi/₺, bahşiş, kontrat, menü yok (M4).
+- Gerçek telefonda dokunmatik test yapılmadı.
 
 ## Onay bekleyenler
-- Prototip onayı → Blender'da final modeller (kat, vinç, 3 karakter).
+- Oyun adı: "Amasyalı Müteahhit: Toz Koparan" (sayfa başlığı hâlâ "Mahalle Kulesi").
 - Kendi varlıklarımızın lisansı (öneri: CC BY 4.0 ya da "tüm hakları saklı").
-- GitHub'a push / GitHub Pages'te yayın (asawet/oyunlar).
+- GitHub'a push / GitHub Pages yayını. Commit yazar alanında ad ve e-posta görünür.
 
 ## Kullanıcının denemesi gerekenler
-1. `npm run dev` → http://localhost:5180 → kendin oyna: zamanlama adil mi, kusursuz kolay mı/zor mu?
-2. Bilerek kayık koy: dayı, teyze ve gencin tepkileri komik mi? Replikler sana uygun mu?
-3. 10 kattan sonra sallantı ve rüzgâr hissi yeterli mi, fazla mı?
-4. Ses (sağ üstteki düğme) rahatsız edici mi?
-5. Telefonda aç (aynı ağdan `npm run dev -- --host`) ve dokunarak oyna.
+1. `npm run dev` → http://localhost:5180 → alttaki metreye bakarak bırak: %90 eşiği adil mi?
+2. Jilet Serisi ×2.2'ye çıkınca heyecan veriyor mu, rozet dikkat çekiyor mu?
+3. Lazer çizgileri yardımcı mı, kalabalık mı?
+4. Hit-stop (mükemmelde kısa donma) hissediliyor mu, rahatsız ediyor mu?
 
 ## Sıradaki adım
-Onaydan sonra: Blender'da prefabrik kat modeli (`blender-director` → `export-pipeline`), `.glb` olarak `public/models/`; ardından karakterler.
+M3: `@dimforge/rapier3d-compat` lisansını doğrula (Apache-2.0) → yalnız yıkılma için dinamik gövdeler, moloz, test + bot + commit.

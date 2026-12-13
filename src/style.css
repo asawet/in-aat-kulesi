@@ -52,12 +52,13 @@ button.icon {
   box-shadow: 3px 3px 0 var(--ink);
   font-size: 20px;
   width: 50px;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
 #flash {
   position: absolute;
-  bottom: 14%;
+  bottom: calc(14% + 40px);
   left: 50%;
   transform: translateX(-50%);
   font-size: 40px;
@@ -96,6 +97,77 @@ button.icon {
   20% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); }
   100% { opacity: 0; transform: translate(-50%, -60px) scale(1); }
 }
+
+/* Jilet Serisi rozeti */
+.stat.series { opacity: 0.55; transition: opacity 0.2s, transform 0.15s; }
+.stat.series.on { opacity: 1; }
+.stat.series .label { opacity: 0.85; color: var(--ink); }
+.stat.series.hot { background: var(--yellow); transform: rotate(-2deg) scale(1.05); }
+
+/* Hizalama metresi (alt orta) */
+#align {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  width: min(420px, 86vw);
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#align.live, #align.result { opacity: 1; }
+#alignLabel {
+  width: fit-content;
+  margin: 0 auto 6px !important;
+  padding: 3px 12px 4px;
+  background: rgba(24, 20, 16, 0.72);
+  border-radius: 8px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fff;
+  -webkit-text-stroke: 1px var(--ink);
+  text-shadow: 2px 2px 0 var(--ink);
+  margin-bottom: 6px;
+}
+#align.result #alignLabel { animation: alignPop 0.35s ease-out; }
+#align[data-tier='mukemmel'] #alignLabel { color: #6dff9a; }
+#align[data-tier='orta'] #alignLabel { color: #ffc35a; }
+#align[data-tier='kotu'] #alignLabel { color: #ff7a6e; }
+@keyframes alignPop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+#alignBar {
+  position: relative;
+  height: 16px;
+  border: 3px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: 3px 3px 0 var(--ink);
+  background: linear-gradient(90deg, #d8352b 0%, #e8692c 35%, #f0b030 60%, #9ccf3a 80%, #2fbf5a 100%);
+  overflow: visible;
+}
+/* %90 ve üstü: mükemmel bölgesi */
+#alignZone {
+  position: absolute;
+  left: 90%;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,0.75) 0 4px, rgba(255,214,64,0.35) 4px 8px);
+  border-left: 3px solid #fff;
+  box-shadow: inset 2px 0 0 var(--ink);
+  border-radius: 0 6px 6px 0;
+}
+#alignNeedle {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  width: 6px;
+  margin-left: -3px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  transition: left 0.08s linear;
+}
+#flash.near { color: #ffc35a; }
 
 /* Konuşma balonu */
 .bubble {
@@ -203,7 +275,8 @@ button.primary:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 va
   .stat { min-width: 0; padding: 3px 8px 4px; }
   .stat .value { font-size: 20px; }
   .stat .label { font-size: 9px; }
-  button.icon { width: 40px; font-size: 16px; }
+  button.icon { width: 44px; min-height: 44px; font-size: 16px; }
+  .stat.series .label { letter-spacing: 0.02em; }
   h1 { font-size: 44px; }
   #flash { font-size: 28px; }
   .bubble { font-size: 14px; padding: 8px 10px; }

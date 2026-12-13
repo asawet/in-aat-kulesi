@@ -1,8 +1,7 @@
 # SPEC v2 — Amasyalı Müteahhit: Toz Koparan
 
-Kaynaklar: `docs/konsept.md` (çekirdek his), `docs/gdd-amasya.md` (müteahhitlik + Amasya),
-`docs/referans/*.jpg` (görsel hedef), `docs/arastirma-dongu.md` (döngü/ekonomi araştırması, Neon).
-Çekirdek kurallar (iniş, esneme, tepkiler) `docs/SPEC-v1.md`'deki gibi geçerli; burada değişen ve eklenenler var.
+Kaynaklar: `docs/konsept.md`, `docs/gdd-amasya.md`, `docs/referans/*.jpg`, `docs/arastirma-dongu.md` (Neon).
+Çekirdek kurallar (iniş, esneme, tepkiler) `docs/SPEC-v1.md`'deki gibi; burada değişen ve eklenenler var.
 
 ## Döngüler
 - **Çekirdek (2.5–5 s):** salınımı ve rüzgârı oku → bırak → otur. Ardından hizalama yüzdesi, toz, ses,
@@ -22,7 +21,7 @@ Kaynaklar: `docs/konsept.md` (çekirdek his), `docs/gdd-amasya.md` (müteahhitli
   - **Mükemmel** a ≥ 90: kira ×1.5, bahşiş, "Jilet Serisi" komboyu artırır.
   - **Orta** 60–89: kira ×1.0; kombo bir kademe düşer (sıfırlanmaz).
   - **Kötü** < 60: kira ×0.45, tamir kesintisi %15, yoğun toz ve moloz.
-- Near-miss: a 86–89 ise "Az kaldı!" yazısı çıkar, bahşiş yarı.
+- Near-miss: a 86–89 ise "KIL PAYI! %88" yazısı çıkar, bahşiş yarı.
 - Jilet Serisi çarpanı: ×1.0 → ×2.2 (her mükemmelde +0.15, üst sınır 2.2).
 - Lazer rehber (yükseltme seviyesi L):
   - L1: hedef çerçevesi.
@@ -125,24 +124,14 @@ Kaynaklar: `docs/konsept.md` (çekirdek his), `docs/gdd-amasya.md` (müteahhitli
   replik defteri ve ayarlar.
 - Bozuk ya da eski kayıt güvenle varsayılana döner.
 
-## Aşamalar (her biri derlenir, test edilir, commit edilir; sıra Carbon önerisiyle düzeltildi)
-1. **M1 Görsel temel** (büyük ölçüde bitti):
-   - Blender katları, dokular, sıva shader'ı, çatı başlığı.
-   - Kiremit çatılı mahalle, altın saat ışığı, kuşbakışı kamera.
-2. **M2 Hizalama ve his:**
-   - Hizalama yüzdesi, lazer rehber, HUD metresi, Jilet Serisi.
-   - Bahşiş, hit-stop, near-miss.
+## Aşamalar (her biri derlenir, test edilir, commit edilir; sıra Carbon önerisiyle)
+1. **M1 Görsel temel** ✓: Blender katları, dokular, sıva shader'ı, kiremitli mahalle, kuşbakışı kamera.
+2. **M2 Hizalama ve his** ✓: yüzde, lazer (L4 seviyesinde sabit; seviyeler M4'te), HUD metresi, Jilet Serisi, hit-stop, kıl payı. Bahşiş → M4.
 3. **M3 Rapier:** kinematik kule, devrilme, yıkılma, moloz.
-4. **M4 Meta:**
-   - Ekonomi ve kontratlar, ana menü ve harita, yükseltmeler.
-   - Kayıt, unvanlar, malzeme kademeleri.
-5. **M5 Ses ve karakter:**
-   - Ortam kanalları, konuşma sentezi, ayarlar, titreşim.
-   - Blender karakterleri, HUD portreleri, replik defteri.
+4. **M4 Meta:** ekonomi, kontratlar, menü + harita, yükseltmeler, kayıt, unvanlar, malzeme, bahşiş.
+5. **M5 Ses ve karakter:** ortam kanalları, konuşma sentezi, ayarlar, titreşim, Blender karakterleri, portreler.
 6. **M6 İlçe atmosferleri:** Suluova, Merzifon, Amasya Merkez (ırmak, kaya mezarları, yalıboyu).
-7. **Performans** (her aşamada ölçülür):
-   - Katlar `InstancedMesh`'e geçer (çizim çağrısı kat sayısından bağımsız).
-   - Gölge yalnız üst katlarda.
+7. **Performans** (her aşamada ölçülür): katlar `InstancedMesh`, gölge yalnız üst katlarda.
 
 ## Kabul kriterleri
 - **Her aşamada:**
@@ -155,9 +144,7 @@ Kaynaklar: `docs/konsept.md` (çekirdek his), `docs/gdd-amasya.md` (müteahhitli
 - **Mobil (390×844):**
   - Dokunma alanları ≥ 44×44 px.
   - HUD öğeleri birbirine ve balona taşmaz (DOM kutu kesişim testi).
-- **Ekonomi ve kayıt (M4 ve sonrası):**
-- Ekonomi fonksiyonları birim testli:
-  - Kontrat ödemesi, kira, yükseltme fiyatı, kilit şartları.
-  - Kayıt sürüm geçişi ve bozuk kayıt.
+- **Ekonomi ve kayıt (M4 ve sonrası):** birim testli kontrat ödemesi, kira, yükseltme fiyatı,
+  kilit şartları, kayıt sürüm geçişi ve bozuk kayıt.
 - Kayıt: sayfa yenilenince ₺, seviyeler ve kilitler aynen geri gelir.
 - Hiçbir varlık lisanssız değil: her dış/üretilmiş dosya `CREDITS.md`'de.

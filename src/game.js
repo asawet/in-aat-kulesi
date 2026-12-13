@@ -19,6 +19,7 @@ import { createCrane } from './crane.js';
 import { createDust } from './dust.js';
 import { createResidents } from './residents.js';
 import { reactionForLanding } from './lines.js';
+import { alignPct, alignTier, nextSeries } from './alignment.js';
 import * as audio from './audio.js';
 
 const H = CFG.floorH;
@@ -29,7 +30,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // r187: PCFSoft kaldırıldı
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
@@ -60,6 +61,29 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   marker.renderOrder = 2;
   scene.add(marker);
 
+  // Lazer rehber: asılı katın ön köşelerinden kuleye inen iki düşey ışın
+  const laserMat = new THREE.MeshBasicMaterial({
+    color: 0x3dff7a,
+    transparent: true,
+    opacity: 0.8,
+    depthWrite: false,
+  });
+  const laserCoreGeo = new THREE.BoxGeometry(0.05, 1, 0.05);
+  const laserCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
+  const lasers = [-1, 1].map(() => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1, 0.16), laserMat);
+    m.renderOrder = 3;
+    m.visible = false;
+    // Beyaz çekirdek: renkli ışın kiremit/sıvayla karışmasın
+    const core = new THREE.Mesh(laserCoreGeo, laserCoreMat);
+    core.renderOrder = 4;
+    core.position.z = 0.06;
+    m.add(core);
+    scene.add(m);
+    return m;
+  });
+  const TIER_COLOR = { mukemmel: 0x3dff7a, orta: 0xffa62b, kotu: 0xff4b3e };
+
   // ---- Durum ----
   let tower;
   let vis; // görsel katlar, tower.floors ile hizalı
@@ -76,6 +100,9 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   let overTimer = -1;
   let camShake = 0;
   let botOffset = 0;
+  let series = 1; // Jilet Serisi çarpanı
+  let hitStop = 0; // mükemmel inişte kısa donma (s)
+  let livePct = -1;
   let best = loadBest();
   const camTarget = new THREE.Vector3(0, 6, 0);
   const camPos = new THREE.Vector3(0, 12, 45);
@@ -99,7 +126,12 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     swayCooldown = 0;
     overTimer = -1;
     stats.floors = 0;
+    series = 1;
+    hitStop = 0;
+    livePct = -1;
     ui.update(tower, best);
+    ui.series(series);
+    ui.meter(-1);
   }
 
   function start() {
@@ -182,6 +214,9 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       audio.playFall();
       audio.playThud(0.4);
       react('miss');
+      series = 1;
+      ui.series(series);
+      ui.alignResult(null);
       ui.flash(`Kat düştü! Can: ${Math.max(0, tower.lives)}`, 'bad');
       ui.update(tower, best);
       if (tower.over) beginEnd(2.5);
@@ -195,6 +230,20 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     stats.floors = tower.floors.length - 1;
     stats.maxFloors = Math.max(stats.maxFloors, stats.floors);
     if (info.result === 'perfect') stats.perfects++;
+    // Hizalama yüzdesi ve Jilet Serisi: seri çarpanı kat puanını büyütür
+    const pct = alignPct(info.dx);
+    const tier = alignTier(pct);
+    info.pct = pct;
+    info.tier = tier.key;
+    const bonus = Math.round(info.gained * (series - 1));
+    tower.score += bonus;
+    info.gained += bonus;
+    series = nextSeries(series, tier.key);
+    stats.alignSum = (stats.alignSum || 0) + pct;
+    stats.landed = (stats.landed || 0) + 1;
+    if (tier.key === 'mukemmel') hitStop = 0.07;
+    ui.series(series);
+    ui.alignResult(tier, pct);
     const strength = info.jolt;
     // Sarsıntıyı aşağı ilet
     for (let i = vis.length - 1, k = 0; i >= 1 && k < 30; i--, k++) {
@@ -207,6 +256,8 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     if (info.result === 'perfect') {
       audio.playApplause();
       ui.flash(tower.combo > 1 ? `KUSURSUZ! x${tower.combo}` : 'KUSURSUZ!', 'good');
+    } else if (tier.nearMiss) {
+      ui.flash(`KIL PAYI! %${pct}`, 'near');
     }
     ui.popScore(info.gained, toScreen(seamX, ty + H));
     const kind = reactionForLanding(info);
@@ -406,6 +457,25 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       const over = Math.abs(hanging.x - topWorldX()) <= CFG.perfectTol;
       marker.material.color.setHex(over ? 0x1e7a3c : 0x10141c);
       marker.material.opacity = over ? 0.45 : 0.28;
+      const pct = alignPct(hanging.x - topWorldX());
+      const tier = alignTier(pct);
+      laserMat.color.setHex(TIER_COLOR[tier.key]);
+      const h = Math.max(0.1, hanging.y - ty);
+      for (let i = 0; i < 2; i++) {
+        lasers[i].visible = true;
+        lasers[i].scale.y = h;
+        lasers[i].position.set(hanging.x + (i ? 1 : -1) * (W / 2 - 0.08), ty + h / 2, D / 2 + 0.1);
+      }
+      if (pct !== livePct) {
+        livePct = pct;
+        ui.meter(pct, tier);
+      }
+    } else {
+      lasers[0].visible = lasers[1].visible = false;
+      if (livePct !== -1) {
+        livePct = -1;
+        ui.meter(-1);
+      }
     }
 
     // Vinç görseli
@@ -492,8 +562,15 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     const dt = Math.min(0.05, raw);
     if (!paused) {
       // Sabit adımlı alt adımlar (fizik kararlılığı)
-      const steps = Math.max(1, Math.ceil(dt / (1 / 60)));
-      for (let i = 0; i < steps; i++) update(dt / steps);
+      let simDt = dt;
+      if (hitStop > 0) {
+        // Hit-stop: mükemmel inişte dünya bir anlığına donar (bot hızını bozmasın diye kısa)
+        const used = Math.min(hitStop, simDt);
+        hitStop -= used;
+        simDt -= used;
+      }
+      const steps = Math.max(1, Math.ceil(simDt / (1 / 60)));
+      if (simDt > 0) for (let i = 0; i < steps; i++) update(simDt / steps);
     }
     renderer.render(scene, camera);
     fps.frames++;
@@ -536,10 +613,18 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       return paused;
     },
     togglePause: () => setPaused(!paused),
+    // Test: rAF kısılsa bile simülasyonu sabit adımla ilerletir (görüntü sonda bir kez çizilir)
+    simulate(seconds) {
+      for (let t = 0; t < seconds; t += 1 / 60) update(1 / 60);
+      renderer.render(scene, camera);
+    },
     get tower() {
       return tower;
     },
     stats,
+    get series() {
+      return series;
+    },
     reactionsSeen,
     fps,
     sceneFloorCount: () => vis.length,

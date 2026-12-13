@@ -31,6 +31,45 @@ const ui = {
     $('overlay').appendChild(el);
     setTimeout(() => el.remove(), 1000);
   },
+  // Canlı hizalama metresi: pct<0 gizler
+  meter(pct, tier) {
+    const box = $('align');
+    if (pct < 0) {
+      box.classList.remove('live');
+      return;
+    }
+    box.classList.add('live');
+    this._live = { pct, tier };
+    if (box.classList.contains('result')) return; // sonuç gösterilirken ibreyi ezme
+    box.dataset.tier = tier.key;
+    $('alignNeedle').style.left = `${pct}%`;
+    $('alignLabel').textContent = `HİZALAMA %${pct}`;
+  },
+  // İniş sonucu: "HİZALAMA: MÜKEMMEL (%94)"
+  alignResult(tier, pct) {
+    const box = $('align');
+    clearTimeout(this._alignT);
+    if (!tier) {
+      box.classList.remove('result');
+      return;
+    }
+    box.dataset.tier = tier.key;
+    $('alignNeedle').style.left = `${pct}%`;
+    $('alignLabel').textContent = `HİZALAMA: ${tier.label} (%${pct})`;
+    box.classList.remove('result');
+    void box.offsetWidth;
+    box.classList.add('result');
+    this._alignT = setTimeout(() => {
+      box.classList.remove('result');
+      if (this._live && box.classList.contains('live')) this.meter(this._live.pct, this._live.tier);
+    }, 1300);
+  },
+  series(v) {
+    $('series').textContent = `×${v.toFixed(2).replace(/0$/, '')}`;
+    const b = $('seriesBox');
+    b.classList.toggle('hot', v >= 1.6);
+    b.classList.toggle('on', v > 1);
+  },
   showTitle(v) {
     $('title').classList.toggle('hidden', !v);
   },
