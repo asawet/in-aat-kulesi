@@ -169,9 +169,12 @@ export function createResidents(camera, overlay) {
       const speakers = SPEAKER[kind];
       const type = speakers[Math.floor(Math.random() * speakers.length)];
       const char = chars[type];
-      const slot = type === 'dayi' && kind !== 'perfect'
-        ? WINDOW_SLOTS[2]
-        : WINDOW_SLOTS[Math.floor(Math.random() * 2)];
+      const list = floor.slots && floor.slots.length ? floor.slots : WINDOW_SLOTS;
+      const wins = list.filter((s) => s.kind === 'window');
+      const balc = list.find((s) => s.kind === 'balcony');
+      const slot = type === 'dayi' && kind !== 'perfect' && balc
+        ? balc
+        : wins[Math.floor(Math.random() * wins.length)] || list[0];
       floor.group.add(char);
       char.visible = true;
       if (slot.kind === 'window') {

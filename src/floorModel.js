@@ -1,0 +1,196 @@
+// Blender'dan gelen kat modellerini oyun nesnesine çevirir (malzeme atama, çamaşır, yuvalar).
+import * as THREE from 'three';
+import { assets } from './assets.js';
+import { createFacadeMaterial } from './facadeMaterial.js';
+import { buildFloor as buildProceduralFloor } from './floorMesh.js';
+import { CFG } from './config.js';
+
+// Referanstaki pastel palet
+export const PALETTE = [
+  '#e9c46a', '#e8a48a', '#9fd3c0', '#f2c9a0', '#a9c8de',
+  '#f0dfa8', '#d9a3a3', '#b9d4a6', '#efb98f', '#c9b8de',
+];
+const CURTAINS = [0xf2e6c9, 0xd94f4f, 0x8bb7d9, 0xf0c87a, 0xc9a2d9, 0xffffff];
+const FLOWERS = [0xe63e5c, 0xf2f2f2, 0xd94fbf, 0xf28c28, 0xe8d23a];
+const CLOTHES = [0xffffff, 0x3f7fd9, 0xd94141, 0xf2d15c, 0x3fa65a, 0xf08a3c, 0x7a4fc9];
+
+const shared = { mats: null, facade: new Map(), curtain: new Map(), flower: new Map() };
+
+function sharedMats() {
+  if (shared.mats) return shared.mats;
+  const t = assets.tex;
+  const concrete = t.concrete;
+  shared.mats = {
+    slab: new THREE.MeshStandardMaterial({ map: concrete, color: 0xd8d2c8, roughness: 0.95 }),
+    concrete: new THREE.MeshStandardMaterial({ map: concrete, color: 0xb0aca4, roughness: 1 }),
+    trim: new THREE.MeshStandardMaterial({ map: t.plaster, color: 0xf3efe6, roughness: 0.85 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x1b2a38, roughness: 0.06, metalness: 0.6, envMapIntensity: 1.4 }),
+    frame: new THREE.MeshStandardMaterial({ color: 0xf2f2ef, roughness: 0.4 }),
+    iron: new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.5, metalness: 0.7 }),
+    carpet: new THREE.MeshStandardMaterial({ map: t.kilim, roughness: 0.95, side: THREE.DoubleSide }),
+    rawConcrete: null,
+  };
+  return shared.mats;
+}
+
+function facadeMat(color, damage, seed) {
+  // Renk+hasar kademesine göre önbellek; seed kat başına küçük farklılık için yuvarlanır
+  const key = `${color}|${damage.toFixed(2)}|${seed % 6}`;
+  if (!shared.facade.has(key)) {
+    shared.facade.set(
+      key,
+      createFacadeMaterial({
+        map: assets.tex.plaster,
+        brickMap: assets.tex.brick,
+        color: new THREE.Color(color),
+        damage,
+        seed: seed % 6,
+      })
+    );
+  }
+  return shared.facade.get(key);
+}
+
+function tinted(cache, base, hex) {
+  const k = `${base.uuid}|${hex}`;
+  if (!cache.has(k)) {
+    const m = base.clone();
+    m.color = new THREE.Color(hex);
+    cache.set(k, m);
+  }
+  return cache.get(k);
+}
+
+function makeCloth(w, h, mat) {
+  const g = new THREE.PlaneGeometry(w, h, 4, 6);
+  g.translate(0, -h / 2, 0);
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.userData.base = Float32Array.from(g.attributes.position.array);
+  mesh.userData.h = h;
+  mesh.userData.phase = Math.random() * Math.PI * 2;
+  mesh.castShadow = true;
+  return mesh;
+}
+const clothMats = CLOTHES.map((c) => new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.9 }));
+
+/**
+ * quality: 1 (sıvasız beton) .. 5 (yeni boya, tüm donatılar). Döner: oyunun beklediği kat nesnesi.
+ */
+export function buildFloor(rng = Math.random, quality = 3) {
+  if (!assets.ready || !assets.floors.A) return buildProceduralFloor(rng);
+  const keys = Object.keys(assets.floors);
+  const variant = keys[Math.floor(rng() * keys.length)];
+  const tpl = assets.floors[variant];
+  const group = tpl.node.clone(true);
+  group.position.set(0, 0, 0);
+  const m = sharedMats();
+  const color = quality <= 1 ? '#b9b5ad' : PALETTE[Math.floor(rng() * PALETTE.length)];
+  const damage = quality <= 1 ? 0 : [0.75, 0.75, 0.55, 0.35, 0.12][quality - 1];
+  const seed = Math.floor(rng() * 1000);
+  const curtain = CURTAINS[Math.floor(rng() * CURTAINS.length)];
+  const flower = FLOWERS[Math.floor(rng() * FLOWERS.length)];
+  let propRoot = null;
+
+  group.traverse((o) => {
+    if (/_PROP$/.test(o.name)) propRoot = o;
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    const name = o.material?.name || '';
+    switch (name) {
+      case 'MAT_Plaster':
+        o.material = quality <= 1 ? m.concrete : facadeMat(color, damage, seed);
+        break;
+      case 'MAT_SlabBand':
+        o.material = m.slab;
+        break;
+      case 'MAT_Concrete':
+        o.material = m.concrete;
+        break;
+      case 'MAT_Trim':
+        o.material = quality <= 1 ? m.concrete : m.trim;
+        break;
+      case 'MAT_Glass':
+        o.material = m.glass;
+        o.castShadow = false;
+        break;
+      case 'MAT_Frame':
+        o.material = m.frame;
+        break;
+      case 'MAT_Iron':
+        o.material = m.iron;
+        break;
+      case 'MAT_Carpet':
+        o.material = m.carpet;
+        break;
+      case 'MAT_Curtain':
+        o.material = tinted(shared.curtain, o.material, curtain);
+        o.castShadow = false;
+        break;
+      case 'MAT_Flower':
+        o.material = tinted(shared.flower, o.material, flower);
+        break;
+      default:
+        break;
+    }
+  });
+  // Kademe 1'de donatı yok; kademe 2'de yarı yarıya
+  const props = [];
+  if (propRoot) propRoot.traverse((o) => o.isMesh && props.push(o));
+  for (const p of props) {
+    const n = p.material?.name || '';
+    if (quality <= 1) p.visible = false;
+    else if (quality === 2 && /Flower|Plant|Terracotta|Carpet/.test(n)) p.visible = false;
+  }
+
+  // Çamaşırlar (balkonlu varyantlar)
+  const cloths = [];
+  const s = tpl.slots;
+  if (s.LAUNDRY_L && s.LAUNDRY_R && quality >= 2) {
+    const n = 2 + Math.floor(rng() * 3);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const w = 0.4 + rng() * 0.25;
+      const h = 0.45 + rng() * 0.45;
+      const c = makeCloth(w, h, clothMats[Math.floor(rng() * clothMats.length)]);
+      c.position.lerpVectors(s.LAUNDRY_L, s.LAUNDRY_R, t);
+      c.position.y -= 0.01;
+      group.add(c);
+      cloths.push(c);
+    }
+  }
+
+  // Karakter yuvaları
+  const slots = [];
+  if (s.SLOT_L) slots.push({ x: s.SLOT_L.x, y: s.SLOT_L.y, z: s.SLOT_L.z, kind: 'window' });
+  if (s.SLOT_R) slots.push({ x: s.SLOT_R.x, y: s.SLOT_R.y, z: s.SLOT_R.z, kind: 'window' });
+  if (s.SLOT_B) slots.push({ x: s.SLOT_B.x, y: s.SLOT_B.y, z: s.SLOT_B.z, kind: 'balcony' });
+
+  return {
+    group,
+    cloths,
+    curtains: [],
+    pot: null,
+    details: [...cloths],
+    slots,
+    variant,
+    quality,
+  };
+}
+
+/** Kulenin tepesinde duran çatı başlığı (su deposu, güneş paneli, anten). */
+export function buildRoofCap() {
+  if (!assets.roof) return null;
+  const r = assets.roof.clone(true);
+  const m = sharedMats();
+  r.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    const n = o.material?.name || '';
+    if (n === 'MAT_Plaster') o.material = facadeMat('#efe6d6', 0.2, 3);
+    else if (n === 'MAT_Concrete') o.material = m.concrete;
+    else if (n === 'MAT_Trim') o.material = m.trim;
+  });
+  r.position.y = CFG.floorH;
+  return r;
+}

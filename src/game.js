@@ -11,7 +11,9 @@ import {
   stepSway,
   leanCollapsed,
 } from './tower.js';
-import { buildFloor, buildGroundFloor, animateHanging } from './floorMesh.js';
+import { buildGroundFloor, animateHanging } from './floorMesh.js';
+import { buildFloor, buildRoofCap } from './floorModel.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createEnvironment } from './environment.js';
 import { createCrane } from './crane.js';
 import { createDust } from './dust.js';
@@ -25,13 +27,19 @@ const D = CFG.floorD;
 
 export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
+  // Cam ve metallere yansıma için ortam haritası
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.45;
+  const roofCap = buildRoofCap();
+  let quality = 3; // malzeme kalitesi (M3'te yükseltmeden gelecek)
   const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 2000);
   camera.position.set(0, 12, 45);
 
@@ -103,9 +111,10 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   }
 
   function spawnHanging() {
-    const f = buildFloor();
+    const f = buildFloor(Math.random, quality);
     f.shake = 0;
     scene.add(f.group);
+    if (roofCap) f.group.add(roofCap); // çatı her zaman en üstteki (asılı) kata biner
     hanging = { f, phase: 'hanging', x: 0, y: 0, vx: 0, vy: 0 };
     botOffset = pickBotOffset();
   }
@@ -444,7 +453,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       const az = 0.35 * Math.sin(time * 0.13);
       pos = new THREE.Vector3(
         tx + Math.sin(az) * dist,
-        target.y + 2.5,
+        target.y + 8, // kuşbakışı: mahallenin çatıları ve iniş alanı görünsün
         Math.cos(az) * dist
       );
     }

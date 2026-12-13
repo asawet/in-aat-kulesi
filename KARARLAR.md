@@ -14,3 +14,14 @@
 - 2026-12-13 — Yer tutucu önce: final Blender modelleri kullanıcı prototipi onaylayınca — orkestrasyon kuralı
 - 2026-12-13 — Kod lisansı MIT (`LICENSE`) — kendi varlıklarımızın lisansı kullanıcıya soruldu (bekliyor)
 - 2026-12-13 — Asılı katın altında hedef gölgesi (tam hizada yeşil) — Neon görsel QA: hizalama ipucu yoktu; yatay sürüklenme gösterilmez, beceri payı kalır
+- 2026-12-13 — Yeni GDD (`docs/gdd-amasya.md`) + referans görseller kabul edildi; ad: "Amasyalı Müteahhit: Toz Koparan" (referans menü görselindeki ad) — kullanıcı gönderdi
+- 2026-12-13 — Fizik karma: oynanış deterministik model, devrilme/yıkılma/moloz Rapier — GDD gerçek fizik istiyor; tam rijit cisim kule dizmeyi haksız yapar — (reddedilen: tamamen Rapier)
+- 2026-12-13 — Dokular Gemini (Antigravity görsel aracı) ile üretilir, kaynakları CREDITS'te — kullanıcı önerdi; Poly Haven indirmesi izin gerektirirdi
+- 2026-12-13 — Kat modelleri Blender'da Python betiğiyle (`tools/blender/build_floor.py`), tekrar üretilebilir — elle modelleme tekrarlanamaz
+- 2026-12-13 — Sıva shader: pastel ton + gürültüyle dökük sıva altından tuğla; kalite kademesi hasarı azaltır — referans görsellerdeki yıpranmış cephe
+- 2026-12-13 — Mahalle tek mesh'te birleşik (gövde + çatı = 2 çizim çağrısı), cephe dokusu canvas'ta — performans
+- 2026-12-13 — Kamera kuşbakışı (+8 m) ve önde park koridoru — referans açı; kamera binalara girmesin
+- 2026-12-13 — Çatı başlığı her zaman asılı (en üst) katta — referans görselde asılı katın çatısı var
+- 2026-12-13 — SPEC v2 aşama sırası Carbon önerisiyle: his → Rapier → meta → ses/karakter → ilçeler — yıkılma ekonomisi fiziğe bağlı
+- 2026-12-13 — Kira yalnız oynarken birikir (son tahsilattan en çok 300 s) — AFK para basma açığı (Carbon)
+- 2026-12-13 — Türkçe ses: Web Speech `tr*` sesi, yoksa WebAudio mırıltı — ücretsiz; cihazda Türkçe ses olmayabilir (Carbon)

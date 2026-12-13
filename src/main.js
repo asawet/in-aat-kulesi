@@ -1,4 +1,5 @@
 import { createGame } from './game.js';
+import { loadAssets } from './assets.js';
 import { initAudio, setMuted, muted } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,6 +48,16 @@ const ui = {
   },
 };
 
+const startBtn = $('startBtn');
+startBtn.disabled = true;
+startBtn.textContent = 'Yükleniyor… 0%';
+try {
+  await loadAssets((p) => (startBtn.textContent = `Yükleniyor… ${Math.round(p * 100)}%`));
+} catch (err) {
+  console.warn('Modeller yüklenemedi, yer tutucu kullanılıyor', err);
+}
+startBtn.disabled = false;
+startBtn.textContent = 'Şantiyeye gir';
 const game = createGame({ canvas: $('c'), overlay: $('overlay'), ui, bot, chaos });
 window.__game = game;
 if (bot) ui.showTitle(false);
