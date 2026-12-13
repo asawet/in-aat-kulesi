@@ -33,3 +33,6 @@
 - 2026-12-13 — Rapier: `@dimforge/rapier3d-compat` 0.21 (Apache-2.0), tembel ayrı parça (4.3 MB / gzip 1.7 MB); chunk uyarı sınırı 4500 — ayrı wasm sürümü ek Vite eklentisi istiyor, kazanç ~0.5 MB
 - 2026-12-13 — Yıkılmada kırılma altı sabit kutu, üstü dinamik kutular; kaçan kat da fizikle düşer; Rapier yüklenmezse eski basit enkaz — açılışı bekletmemek için
 - 2026-12-13 — Kalıcı atılan katlarda `disposeFloor` (yalnız kata özel çamaşır geometrisi) — her oyunda ~58 geometri sızıyordu
+- 2026-12-13 — Gerçekçilik dilimi R1 (kullanıcı isteği + referans video `qa/ref/oyun.mp4`): son işleme (postprocessing Zlib + n8ao AO), dünya koordinatlı eskime shader'ı, Amasya panorama bandı, şantiye sahası, uzak vinçler, yaprak kartlı ağaçlar, kümülüs bulutlar, toprak tonlu palet
+- 2026-12-13 — Referans video başka birinin içeriği: yalnız görsel ders alınır (eskimiş beton, derin balkon, canlı gök); hiçbir kare/varlık kopyalanmaz, dosya git dışında
+- 2026-12-13 — İnternetten varlık indirme (Poly Haven, Quaternius, Kenney — CC0) kullanıcı onayı bekliyor; o zamana dek kendi üretimimiz

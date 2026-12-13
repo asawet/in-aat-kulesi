@@ -1,6 +1,7 @@
 // Sıva cephe malzemesi: pastel boya + dökük sıva altından tuğla + kir lekeleri.
 // MeshStandardMaterial'ı onBeforeCompile ile genişletir; tüm katlar aynı programı paylaşır.
 import * as THREE from 'three';
+import { NOISE_GLSL, weatherChunk } from './weathering.js';
 
 const NOISE = /* glsl */ `
 float fh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -18,6 +19,7 @@ export function createFacadeMaterial({ map, brickMap, color, damage = 0.4, seed 
     brickMap: { value: brickMap },
     damage: { value: damage },
     seed: { value: seed },
+    wStrength: { value: 0.75 + damage * 0.6 },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, mat.userData.uniforms);
@@ -27,7 +29,7 @@ export function createFacadeMaterial({ map, brickMap, color, damage = 0.4, seed 
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vObjPos;\nuniform sampler2D brickMap;\nuniform float damage;\nuniform float seed;\n${NOISE}`
+        `#include <common>\nvarying vec3 vObjPos;\nuniform sampler2D brickMap;\nuniform float damage;\nuniform float seed;\nuniform float wStrength;\n${NOISE}\n${NOISE_GLSL}`
       )
       .replace(
         '#include <map_fragment>',
@@ -46,13 +48,10 @@ export function createFacadeMaterial({ map, brickMap, color, damage = 0.4, seed 
           float rim = smoothstep(th - 0.05, th, n) - mask;
           diffuseColor.rgb = mix(diffuseColor.rgb, brick, mask);
           diffuseColor.rgb *= 1.0 - rim * 0.35;
-          // Yağmur izi / kir: dikey lekeler, alt kısımda daha koyu
-          float streak = fbm(vec2(fp.x * 3.1 + seed, fp.y * 0.35));
-          float grime = smoothstep(0.55, 0.85, streak) * 0.18 + (1.0 - smoothstep(0.3, 1.2, fp.y)) * 0.08;
-          diffuseColor.rgb *= 1.0 - grime;
-        }`
+        }
+        { vec3 wp = vObjPos + vec3(seed * 13.7, 1.2, 0.0); ${weatherChunk(3.0)} }`
       );
   };
-  mat.customProgramCacheKey = () => 'facade-v1';
+  mat.customProgramCacheKey = () => 'facade-v2';
   return mat;
 }

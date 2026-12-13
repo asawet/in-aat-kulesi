@@ -2,13 +2,15 @@
 import * as THREE from 'three';
 import { cloudTexture } from './textures.js';
 import { createCity } from './city.js';
+import { createSite, createFarCrane } from './site.js';
+import { assets } from './assets.js';
 
 // Altın saat → gün batımı
-const DAY_TOP = new THREE.Color('#5f97cf');
-const DAY_HOR = new THREE.Color('#f3dfc2');
+const DAY_TOP = new THREE.Color('#1f62c9');
+const DAY_HOR = new THREE.Color('#a9cdf0');
 const SUN_TOP = new THREE.Color('#33407e');
 const SUN_HOR = new THREE.Color('#ff9a62');
-const SUN_DAY = new THREE.Color('#ffe2b8');
+const SUN_DAY = new THREE.Color('#fff0d8');
 const SUN_SET = new THREE.Color('#ff9a58');
 
 export function createEnvironment(scene) {
@@ -30,12 +32,12 @@ export function createEnvironment(scene) {
   sky.frustumCulled = false;
   scene.add(sky);
   env.sky = sky;
-  scene.fog = new THREE.Fog(DAY_HOR.clone(), 90, 520);
+  scene.fog = new THREE.Fog(DAY_HOR.clone(), 160, 760);
 
   // Işıklar
-  const hemi = new THREE.HemisphereLight(0xcfe0f2, 0x8a7458, 1.0);
+  const hemi = new THREE.HemisphereLight(0xa8ccff, 0x7d6a52, 0.85);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(SUN_DAY.clone(), 3.1);
+  const sun = new THREE.DirectionalLight(SUN_DAY.clone(), 3.8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;
@@ -53,11 +55,38 @@ export function createEnvironment(scene) {
 
   // Mahalle: zemin, yollar, binalar, ağaçlar, lambalar, arabalar
   env.city = createCity(scene);
+  env.site = createSite(scene);
+  createFarCrane(scene, -150, -175, 64, 0.7);
+  createFarCrane(scene, 190, -120, 52, -1.1);
+
+  // Ufuk: Amasya dağları ve kaya mezarları (üretilmiş panorama, gök kısmı saydam)
+  if (assets.tex.panorama) {
+    const t = assets.tex.panorama;
+    t.wrapS = THREE.RepeatWrapping;
+    const R = 420; // şehir kenarının (≈330 m) hemen arkası: arada sisli boşluk kalmasın
+    const Hh = 120;
+    const geo = new THREE.CylinderGeometry(R, R, Hh, 96, 1, true);
+    const mat = new THREE.MeshBasicMaterial({
+      map: t,
+      transparent: true,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
+    const pano = new THREE.Mesh(geo, mat);
+    pano.position.y = Hh / 2 - 14;
+    // Görüntünün ortası (kaya mezarları) kameranın baktığı −z yönünde
+    pano.rotation.y = Math.PI / 2;
+    pano.renderOrder = -1;
+    pano.frustumCulled = false;
+    scene.add(pano);
+    env.pano = pano;
+  }
 
   // Bulutlar (yükseklerde)
-  const cTex = cloudTexture();
+  const cTex = [cloudTexture(0), cloudTexture(1), cloudTexture(2)];
   for (let i = 0; i < 40; i++) {
-    const m = new THREE.SpriteMaterial({ map: cTex, transparent: true, depthWrite: false, opacity: 0.9, fog: false });
+    const m = new THREE.SpriteMaterial({ map: cTex[i % 3], transparent: true, depthWrite: false, opacity: 0.95, fog: false });
     const s = new THREE.Sprite(m);
     // Kameranın önündeki dilimi (z>0, |x|<70) boş bırak: bina görüşü kapanmasın
     let x, z;
@@ -105,14 +134,14 @@ const tmpC = new THREE.Color();
 function updateEnv(env, scene, dt, camY, progress) {
   env.t += dt;
   // Gökyüzü: gündüz → gün batımı
-  const p = THREE.MathUtils.smoothstep(progress, 0, 1);
+  const p = THREE.MathUtils.smoothstep(progress, 0.45, 1.25);
   env.sky.material.uniforms.top.value.copy(DAY_TOP).lerp(SUN_TOP, p);
   env.sky.material.uniforms.hor.value.copy(DAY_HOR).lerp(SUN_HOR, p);
   scene.fog.color.copy(env.sky.material.uniforms.hor.value);
   env.sun.color.copy(SUN_DAY).lerp(SUN_SET, p);
-  env.sun.intensity = 3.1 - p * 0.8;
-  env.hemi.intensity = 1.0 - p * 0.15;
-  env.hemi.color.set(0xdfefff).lerp(SUN_HOR, p * 0.35);
+  env.sun.intensity = 3.8 - p * 1.0;
+  env.hemi.intensity = 0.85 - p * 0.1;
+  env.hemi.color.set(0xa8ccff).lerp(SUN_HOR, p * 0.35);
   // Güneş gün batımında alçalır ve yana kayar; cephe okunur kalsın diye önde kalır
   const el = THREE.MathUtils.lerp(1.0, 0.3, p);
   // Alçak, sıcak güneş soldan-önden: uzun gölgeler ve okunur cephe

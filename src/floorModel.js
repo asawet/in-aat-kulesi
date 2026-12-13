@@ -7,8 +7,8 @@ import { CFG } from './config.js';
 
 // Referanstaki pastel palet
 export const PALETTE = [
-  '#e9c46a', '#e8a48a', '#9fd3c0', '#f2c9a0', '#a9c8de',
-  '#f0dfa8', '#d9a3a3', '#b9d4a6', '#efb98f', '#c9b8de',
+  '#d9b56b', '#d39a82', '#93bcae', '#e2c09c', '#9fb6c8',
+  '#e6dab8', '#c98f86', '#adc29d', '#d8a57f', '#e8e1d2',
 ];
 const CURTAINS = [0xf2e6c9, 0xd94f4f, 0x8bb7d9, 0xf0c87a, 0xc9a2d9, 0xffffff];
 const FLOWERS = [0xe63e5c, 0xf2f2f2, 0xd94fbf, 0xf28c28, 0xe8d23a];
@@ -19,10 +19,10 @@ const shared = { mats: null, facade: new Map(), curtain: new Map(), flower: new 
 function sharedMats() {
   if (shared.mats) return shared.mats;
   const t = assets.tex;
-  const concrete = t.concrete;
+  const concrete = t.concrete2 || t.concrete;
   shared.mats = {
-    slab: new THREE.MeshStandardMaterial({ map: concrete, color: 0xd8d2c8, roughness: 0.95 }),
-    concrete: new THREE.MeshStandardMaterial({ map: concrete, color: 0xb0aca4, roughness: 1 }),
+    slab: new THREE.MeshStandardMaterial({ map: concrete, normalMap: t.concrete2_n || null, color: 0xd8d2c8, roughness: 0.95 }),
+    concrete: new THREE.MeshStandardMaterial({ map: concrete, normalMap: t.concrete2_n || null, color: 0xb0aca4, roughness: 1 }),
     trim: new THREE.MeshStandardMaterial({ map: t.plaster, color: 0xf3efe6, roughness: 0.85 }),
     glass: new THREE.MeshStandardMaterial({ color: 0x1b2a38, roughness: 0.06, metalness: 0.6, envMapIntensity: 1.4 }),
     frame: new THREE.MeshStandardMaterial({ color: 0xf2f2ef, roughness: 0.4 }),

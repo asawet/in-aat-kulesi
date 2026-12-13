@@ -1,9 +1,12 @@
 // Kiremit çatılı, pastel cepheli sık Türk mahallesi. Tüm binalar 2 çizim çağrısında (gövde + çatı).
 import * as THREE from 'three';
+import { addWorldWeathering } from './weathering.js';
+import { crownGeometry, leafMaterial } from './trees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { assets } from './assets.js';
 
-const PASTEL = ['#ecc77a', '#eaa98e', '#a9d6c4', '#f3cfa6', '#b3cde2', '#f2e2b0', '#dca9a6', '#c3dab0', '#efbf96', '#d6c6e4', '#f0ece2'];
+// Gerçek Anadolu apartman tonları: krem, bej, soluk aşı boyası, kirli beyaz, soluk mint/mavi (doygunluk düşük)
+const PASTEL = ['#e4d9c0', '#d8c4a0', '#d3ad72', '#d1a08a', '#c9c6be', '#ebe4d4', '#e0bf9e', '#a9bfae', '#a9b7c2', '#c7906f', '#cfae63', '#dcd2bd'];
 
 // ---------------------------------------------------------------- cephe dokusu (4 bölme × 1 kat)
 function facadeCanvas() {
@@ -320,6 +323,7 @@ export function createCity(scene) {
     }
   }
   const facadeMat = new THREE.MeshStandardMaterial({ map: facadeCanvas(), vertexColors: true, roughness: 0.9 });
+  addWorldWeathering(facadeMat, 1.1, 3.0, 'city-facade-w');
   const bodyMesh = new THREE.Mesh(mergeGeometries(bodies.map((g) => g.toNonIndexed())), facadeMat);
   bodyMesh.castShadow = bodyMesh.receiveShadow = true;
   scene.add(bodyMesh);
@@ -356,8 +360,8 @@ export function createCity(scene) {
     }
   }
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 1 }), treeSpots.length);
-  const crownGeo = new THREE.IcosahedronGeometry(1.7, 1);
-  const crown = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0x4a7f3a, roughness: 1, flatShading: true }), treeSpots.length);
+  const crownGeo = crownGeometry(7);
+  const crown = new THREE.InstancedMesh(crownGeo, leafMaterial(), treeSpots.length);
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const sc = new THREE.Vector3();
@@ -368,7 +372,7 @@ export function createCity(scene) {
     trunk.setMatrixAt(i, m4);
     m4.compose(new THREE.Vector3(x, 2.6 + 1.6 * s, z), q.setFromEuler(new THREE.Euler(0, rnd() * 3, 0)), sc.set(s, s * 0.9, s));
     crown.setMatrixAt(i, m4);
-    crown.setColorAt(i, tint.setHSL(0.25 + rnd() * 0.06, 0.45, 0.28 + rnd() * 0.1));
+    crown.setColorAt(i, tint.setHSL(0.22 + rnd() * 0.08, 0.35 + rnd() * 0.2, 0.75 + rnd() * 0.25));
   });
   trunk.castShadow = crown.castShadow = true;
   scene.add(trunk, crown);

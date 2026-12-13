@@ -33,6 +33,13 @@ export async function loadAssets(onProgress = () => {}) {
   const tl = new THREE.TextureLoader(manager);
   const gl = new GLTFLoader(manager);
 
+  const extra = Promise.all([
+    loadTex(tl, 'concrete2.jpg'),
+    loadTex(tl, 'concrete2_n.jpg', true, false),
+    loadTex(tl, 'siteground.jpg'),
+    loadTex(tl, 'siteground_n.jpg', true, false),
+    loadTex(tl, 'panorama.webp', false),
+  ]);
   const [plaster, brick, concrete, rooftiles, asphalt, kilim, gltf] = await Promise.all([
     loadTex(tl, 'plaster.jpg'),
     loadTex(tl, 'brick.jpg'),
@@ -43,6 +50,8 @@ export async function loadAssets(onProgress = () => {}) {
     new Promise((res, rej) => gl.load(`${BASE}models/floors.glb`, res, undefined, rej)),
   ]);
   Object.assign(assets.tex, { plaster, brick, concrete, rooftiles, asphalt, kilim });
+  const [concrete2, concrete2_n, siteground, siteground_n, panorama] = await extra;
+  Object.assign(assets.tex, { concrete2, concrete2_n, siteground, siteground_n, panorama });
 
   const root = gltf.scene;
   for (const v of ['A', 'B', 'C']) {

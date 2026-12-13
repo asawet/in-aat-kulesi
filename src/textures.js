@@ -134,24 +134,57 @@ export function softDotTexture() {
   return t;
 }
 
-export function cloudTexture() {
-  if (cache.has('cloud')) return cache.get('cloud');
-  const [c, g] = canvas(256, 128);
-  for (let i = 0; i < 22; i++) {
-    const x = 50 + Math.random() * 156;
-    const y = 50 + Math.random() * 40;
-    const r = 18 + Math.random() * 30;
-    const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    grd.addColorStop(0, 'rgba(255,255,255,0.9)');
-    grd.addColorStop(1, 'rgba(255,255,255,0)');
+export function cloudTexture(v = 0) {
+  if (cache.has('cloud' + v)) return cache.get('cloud' + v);
+  // Kümülüs: düz taban, kabarık üst; üst güneşte parlak, alt gölgeli mavi-gri
+  const W = 512;
+  const H = 256;
+  const [c, g] = canvas(W, H);
+  const base = H * 0.78;
+  const puffs = [];
+  for (let i = 0; i < 70; i++) {
+    const t = Math.random();
+    const x = W * (0.12 + 0.76 * t);
+    const hump = Math.sin(t * Math.PI); // ortada daha yüksek
+    const r = 18 + Math.random() * 34 * (0.5 + hump);
+    const y = base - r * 0.55 - Math.random() * hump * 70;
+    puffs.push({ x, y, r });
+  }
+  puffs.sort((a, b) => b.y - a.y);
+  // 1) gölge katmanı (alt)
+  for (const p of puffs) {
+    const grd = g.createRadialGradient(p.x, p.y + p.r * 0.35, 0, p.x, p.y + p.r * 0.35, p.r * 1.1);
+    grd.addColorStop(0, 'rgba(150,165,185,0.85)');
+    grd.addColorStop(1, 'rgba(150,165,185,0)');
     g.fillStyle = grd;
     g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
+    g.arc(p.x, p.y + p.r * 0.35, p.r * 1.1, 0, Math.PI * 2);
     g.fill();
   }
+  // 2) aydınlık katman (üst-sol güneş)
+  for (const p of puffs) {
+    const cx = p.x - p.r * 0.25;
+    const cy = p.y - p.r * 0.3;
+    const grd = g.createRadialGradient(cx, cy, 0, cx, cy, p.r);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.6, 'rgba(244,247,252,0.85)');
+    grd.addColorStop(1, 'rgba(230,236,245,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.arc(cx, cy, p.r, 0, Math.PI * 2);
+    g.fill();
+  }
+  // 3) düz taban: alttaki taşmayı yumuşakça kes
+  g.globalCompositeOperation = 'destination-out';
+  const cut = g.createLinearGradient(0, base - 6, 0, base + 18);
+  cut.addColorStop(0, 'rgba(0,0,0,0)');
+  cut.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = cut;
+  g.fillRect(0, base - 6, W, H - base + 6);
+  g.globalCompositeOperation = 'source-over';
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  cache.set('cloud', t);
+  cache.set('cloud' + v, t);
   return t;
 }
 

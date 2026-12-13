@@ -21,6 +21,7 @@ import { createResidents } from './residents.js';
 import { reactionForLanding } from './lines.js';
 import { alignPct, alignTier, nextSeries } from './alignment.js';
 import { loadPhysics, physicsReady, createRubbleWorld } from './physics.js';
+import { createPost } from './post.js';
 import * as audio from './audio.js';
 
 const H = CFG.floorH;
@@ -28,7 +29,7 @@ const W = CFG.floorW;
 const D = CFG.floorD;
 
 export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // r187: PCFSoft kaldırıldı
@@ -45,6 +46,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 2000);
   camera.position.set(0, 12, 45);
 
+  const post = createPost(renderer, scene, camera, { quality: new URLSearchParams(location.search).get('q') || 'high' });
   const env = createEnvironment(scene);
   const crane = createCrane(scene);
   const dust = createDust(scene);
@@ -597,7 +599,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   function resize() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    renderer.setSize(w, h, false);
+    post.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -621,7 +623,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       const steps = Math.max(1, Math.ceil(simDt / (1 / 60)));
       if (simDt > 0) for (let i = 0; i < steps; i++) update(simDt / steps);
     }
-    renderer.render(scene, camera);
+    post.render(1 / 60);
     fps.frames++;
     fps.acc += raw;
     if (fps.acc >= 1) {
@@ -665,7 +667,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     // Test: rAF kısılsa bile simülasyonu sabit adımla ilerletir (görüntü sonda bir kez çizilir)
     simulate(seconds) {
       for (let t = 0; t < seconds; t += 1 / 60) update(1 / 60);
-      renderer.render(scene, camera);
+      post.render(1 / 60);
     },
     get tower() {
       return tower;
@@ -688,13 +690,14 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       for (let i = 0; i < n; i++) {
         const t0 = performance.now();
         update(1 / 60);
-        renderer.render(scene, camera);
+        post.render(1 / 60);
         renderer.getContext().finish();
         out.push(performance.now() - t0);
       }
       out.sort((a, b) => a - b);
       return { p50: out[Math.floor(n * 0.5)], p95: out[Math.floor(n * 0.95)], max: out[n - 1] };
     },
+    post,
     get drawCalls() {
       return renderer.info.render.calls;
     },
