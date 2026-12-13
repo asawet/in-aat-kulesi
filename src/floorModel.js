@@ -65,6 +65,7 @@ function makeCloth(w, h, mat) {
   const g = new THREE.PlaneGeometry(w, h, 4, 6);
   g.translate(0, -h / 2, 0);
   const mesh = new THREE.Mesh(g, mat);
+  mesh.userData.owned = true; // kata özel geometri: kat atılınca serbest bırakılır
   mesh.userData.base = Float32Array.from(g.attributes.position.array);
   mesh.userData.h = h;
   mesh.userData.phase = Math.random() * Math.PI * 2;
@@ -193,4 +194,13 @@ export function buildRoofCap() {
   });
   r.position.y = CFG.floorH;
   return r;
+}
+
+/** Sahneden kalıcı olarak çıkan katın kendine ait geometrilerini serbest bırakır (paylaşılanlara dokunmaz). */
+export function disposeFloor(f) {
+  if (!f || !f.group) return;
+  f.group.removeFromParent();
+  f.group.traverse((o) => {
+    if (o.isMesh && o.userData.owned) o.geometry.dispose();
+  });
 }

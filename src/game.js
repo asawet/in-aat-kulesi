@@ -12,7 +12,7 @@ import {
   leanCollapsed,
 } from './tower.js';
 import { buildGroundFloor, animateHanging } from './floorMesh.js';
-import { buildFloor, buildRoofCap } from './floorModel.js';
+import { buildFloor, buildRoofCap, disposeFloor } from './floorModel.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createEnvironment } from './environment.js';
 import { createCrane } from './crane.js';
@@ -20,6 +20,7 @@ import { createDust } from './dust.js';
 import { createResidents } from './residents.js';
 import { reactionForLanding } from './lines.js';
 import { alignPct, alignTier, nextSeries } from './alignment.js';
+import { loadPhysics, physicsReady, createRubbleWorld } from './physics.js';
 import * as audio from './audio.js';
 
 const H = CFG.floorH;
@@ -103,6 +104,9 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   let series = 1; // Jilet Serisi çarpanı
   let hitStop = 0; // mükemmel inişte kısa donma (s)
   let livePct = -1;
+  let rubble = null; // Rapier yıkılma dünyası (tembel)
+  let lastImpactSnd = 0;
+  loadPhysics(); // arka planda yüklenir; ilk yıkılmaya kadar hazır olur
   let best = loadBest();
   const camTarget = new THREE.Vector3(0, 6, 0);
   const camPos = new THREE.Vector3(0, 12, 45);
@@ -110,9 +114,14 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   const reactionsSeen = { perfect: 0, hard: 0, dust: 0, sway: 0, miss: 0, collapse: 0 };
 
   function reset() {
-    if (vis) for (let i = 1; i < vis.length; i++) scene.remove(vis[i].group);
-    if (hanging) scene.remove(hanging.f.group);
-    if (debris) for (const d of debris) scene.remove(d.f.group);
+    if (roofCap) roofCap.removeFromParent(); // ortak çatı atılan katla gitmesin
+    if (vis) for (let i = 1; i < vis.length; i++) disposeFloor(vis[i]);
+    if (hanging) disposeFloor(hanging.f);
+    if (debris) for (const d of debris) disposeFloor(d.f);
+    if (rubble) {
+      rubble.dispose();
+      rubble = null;
+    }
     residents.clear();
     dust.clear();
     tower = createTowerState();
@@ -189,6 +198,29 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     hanging.vy = 0;
   }
 
+  // ---- Fizik (Rapier) ----
+  function getRubble() {
+    if (!rubble && physicsReady()) rubble = createRubbleWorld(scene, onImpact);
+    return rubble;
+  }
+  function onImpact(x, z, s) {
+    dust.burstGround(x, z, Math.min(1.4, s));
+    camShake = Math.max(camShake, Math.min(1, 0.35 * s));
+    if (time - lastImpactSnd > 0.12) {
+      lastImpactSnd = time;
+      audio.playThud(1 + s * 0.5);
+    }
+  }
+  // Ayakta kalan katlar (0..last) Rapier'de sabit kutu olur
+  function stumpFrom(last) {
+    const list = [];
+    for (let i = 0; i <= last && i < vis.length; i++) {
+      const g = vis[i].group;
+      list.push({ x: g.position.x, y: g.position.y, rotZ: g.rotation.z });
+    }
+    return list;
+  }
+
   // ---- İniş ----
   function land(impact) {
     const twx = topWorldX();
@@ -200,7 +232,13 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       stats.misses++;
       const contact = Math.abs(info.dx) < W;
       const dir = Math.sign(info.dx) || 1;
-      debris.push({
+      const rb = getRubble();
+      if (rb) {
+        // Fizikle: kat kulenin kenarına çarpıp kendi ağırlığıyla devrilir
+        rb.setStump(stumpFrom(vis.length - 1));
+        rb.addFloor(f, new THREE.Vector3(f.group.position.x, ty + 0.02, 0), f.group.rotation.z,
+          new THREE.Vector3(dir * 0.6, -impact, 0), -dir * 0.4);
+      } else debris.push({
         f,
         pos: new THREE.Vector3(f.group.position.x, ty, 0),
         vel: new THREE.Vector3(dir * (contact ? 2.5 : 1) + 0, contact ? 1 : -impact, 0),
@@ -226,6 +264,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
 
     // Yerleşti
     vis.push(f);
+    if (rubble && rubble.count > 0) rubble.setStump(stumpFrom(vis.length - 1));
     f.shake = 0;
     stats.floors = tower.floors.length - 1;
     stats.maxFloors = Math.max(stats.maxFloors, stats.floors);
@@ -287,8 +326,17 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     for (let i = at + 1; i < n; i++) sum += tower.floors[i].x;
     const com = sum / Math.max(1, n - at - 1);
     const dir = Math.sign(com - tower.floors[at].x) || Math.sign(tower.lean) || 1;
+    const rb = getRubble();
+    if (rb) rb.setStump(stumpFrom(at));
     for (let i = at + 1, k = 0; i < vis.length; i++, k++) {
       const f = vis[i];
+      if (rb) {
+        // Üst kısım ağırlık merkezi yönünde devrilir; yukarıdakiler daha hızlı savrulur
+        rb.addFloor(f, f.group.position.clone(), f.group.rotation.z,
+          new THREE.Vector3(dir * (0.9 + k * 0.32), -0.5, (Math.random() - 0.5) * 0.8),
+          -dir * (0.35 + k * 0.035), (Math.random() - 0.5) * 0.2);
+        continue;
+      }
       debris.push({
         f,
         pos: f.group.position.clone(),
@@ -308,7 +356,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     residents.clear();
     react('collapse');
     ui.flash('BİNA YIKILIYOR!', 'bad');
-    beginEnd(4);
+    beginEnd(rb ? 5 : 4); // moloz yere inip toz kalkana kadar
   }
 
   function beginEnd(delay) {
@@ -409,6 +457,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     if (hanging) animateFloorDetails(hanging.f, 0.25 + windAmt);
 
     // Enkaz
+    if (rubble) rubble.step(dt);
     for (let i = debris.length - 1; i >= 0; i--) {
       const d = debris[i];
       if (d.delay > 0) {
@@ -440,7 +489,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       d.f.group.position.copy(d.pos);
       d.f.group.rotation.z = d.rotZ;
       if (d.t > 10) {
-        scene.remove(d.f.group);
+        disposeFloor(d.f);
         debris.splice(i, 1);
       }
     }
@@ -628,6 +677,28 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     reactionsSeen,
     fps,
     sceneFloorCount: () => vis.length,
+    physics: () => (rubble ? { floors: rubble.count, chunks: rubble.chunkCount, bodies: rubble.bodyCount } : { ready: physicsReady() }),
+    // Test: kırılma noktasını zorla (kabul ölçümü için)
+    forceCollapse(at) {
+      if (mode === 'playing' && at >= 0 && at < vis.length - 1) collapse(at);
+    },
+    // Test: tek karenin (güncelle + çiz) süresi, ms
+    frameCost(n = 60) {
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const t0 = performance.now();
+        update(1 / 60);
+        renderer.render(scene, camera);
+        renderer.getContext().finish();
+        out.push(performance.now() - t0);
+      }
+      out.sort((a, b) => a - b);
+      return { p50: out[Math.floor(n * 0.5)], p95: out[Math.floor(n * 0.95)], max: out[n - 1] };
+    },
+    get drawCalls() {
+      return renderer.info.render.calls;
+    },
+    renderInfo: () => ({ ...renderer.info.memory, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
   };
   return api;
 }

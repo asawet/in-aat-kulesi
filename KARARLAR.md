@@ -30,3 +30,6 @@
 - 2026-12-13 — Hit-stop 70 ms, yalnız mükemmelde — bot hızını (≥15 kat/60 s) bozmayacak kadar kısa
 - 2026-12-13 — Konsol API'sine `simulate(s)` eklendi — arka plandaki Chrome rAF'ı ~1 FPS'e kısıyor; bot testi gerçek zamandan bağımsız olmalı
 - 2026-12-13 — Gölge türü PCFShadowMap — r187'de PCFSoft kaldırıldı (konsol uyarısı)
+- 2026-12-13 — Rapier: `@dimforge/rapier3d-compat` 0.21 (Apache-2.0), tembel ayrı parça (4.3 MB / gzip 1.7 MB); chunk uyarı sınırı 4500 — ayrı wasm sürümü ek Vite eklentisi istiyor, kazanç ~0.5 MB
+- 2026-12-13 — Yıkılmada kırılma altı sabit kutu, üstü dinamik kutular; kaçan kat da fizikle düşer; Rapier yüklenmezse eski basit enkaz — açılışı bekletmemek için
+- 2026-12-13 — Kalıcı atılan katlarda `disposeFloor` (yalnız kata özel çamaşır geometrisi) — her oyunda ~58 geometri sızıyordu
