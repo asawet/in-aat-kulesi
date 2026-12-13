@@ -698,6 +698,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       return { p50: out[Math.floor(n * 0.5)], p95: out[Math.floor(n * 0.95)], max: out[n - 1] };
     },
     post,
+    scene,
     get drawCalls() {
       return renderer.info.render.calls;
     },

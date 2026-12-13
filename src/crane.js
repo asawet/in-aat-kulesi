@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { latticeTexture } from './textures.js';
 
 const MAST_X = -17;
-const YELLOW = 0xf2b705;
+const YELLOW = 0xd8a21e; // güneşte solmuş sanayi sarısı
 
 export function createCrane(scene) {
   const lat = latticeTexture();

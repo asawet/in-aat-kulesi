@@ -226,7 +226,7 @@ export function createSite(scene) {
 
 /** Uzaktaki ikinci kule vinç (silüet, sabit). */
 export function createFarCrane(scene, x = -150, z = -170, h = 62, ry = 0.7) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.6, metalness: 0.2 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xc99a2a, roughness: 0.7, metalness: 0.2 });
   const g = [];
   const S = 1.6;
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {

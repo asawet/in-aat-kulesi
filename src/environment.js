@@ -32,12 +32,12 @@ export function createEnvironment(scene) {
   sky.frustumCulled = false;
   scene.add(sky);
   env.sky = sky;
-  scene.fog = new THREE.Fog(DAY_HOR.clone(), 160, 760);
+  scene.fog = new THREE.Fog(DAY_HOR.clone(), 140, 950);
 
   // Işıklar
-  const hemi = new THREE.HemisphereLight(0xa8ccff, 0x7d6a52, 0.85);
+  const hemi = new THREE.HemisphereLight(0xa8ccff, 0x6f5d48, 0.6);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(SUN_DAY.clone(), 3.8);
+  const sun = new THREE.DirectionalLight(SUN_DAY.clone(), 4.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;
@@ -71,7 +71,7 @@ export function createEnvironment(scene) {
       transparent: true,
       side: THREE.BackSide,
       depthWrite: false,
-      fog: false,
+      fog: true, // hava perspektifi: dağlar puslu, yakın şehirle aynı pus
     });
     const pano = new THREE.Mesh(geo, mat);
     pano.position.y = Hh / 2 - 14;
@@ -139,8 +139,8 @@ function updateEnv(env, scene, dt, camY, progress) {
   env.sky.material.uniforms.hor.value.copy(DAY_HOR).lerp(SUN_HOR, p);
   scene.fog.color.copy(env.sky.material.uniforms.hor.value);
   env.sun.color.copy(SUN_DAY).lerp(SUN_SET, p);
-  env.sun.intensity = 3.8 - p * 1.0;
-  env.hemi.intensity = 0.85 - p * 0.1;
+  env.sun.intensity = 4.6 - p * 1.2;
+  env.hemi.intensity = 0.6 - p * 0.08;
   env.hemi.color.set(0xa8ccff).lerp(SUN_HOR, p * 0.35);
   // Güneş gün batımında alçalır ve yana kayar; cephe okunur kalsın diye önde kalır
   const el = THREE.MathUtils.lerp(1.0, 0.3, p);
