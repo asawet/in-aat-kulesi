@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Mahalle Kulesi</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="overlay">
+      <div id="hud">
+        <div class="stat"><span class="label">KAT</span><span id="floors" class="value">0</span></div>
+        <div class="stat"><span class="label">PUAN</span><span id="score" class="value">0</span></div>
+        <div class="stat"><span class="label">CAN</span><span id="lives" class="value lives"></span></div>
+        <div class="stat best"><span class="label">EN İYİ</span><span id="best" class="value">0</span></div>
+        <button id="mute" class="icon" aria-label="Sesi aç/kapat">🔊</button>
+      </div>
+      <div id="flash"></div>
+
+      <section id="title" class="screen">
+        <div class="card">
+          <p class="kicker">Prefabrik apartman şantiyesi</p>
+          <h1>Mahalle<br />Kulesi</h1>
+          <p class="lead">Vinçten sallanan katları üst üste diz.<br />Yamuk koyarsan mahalleli camdan çıkar, söylenir.</p>
+          <button id="startBtn" class="primary">Şantiyeye gir</button>
+          <p class="hint">Bırakmak için: <kbd>Boşluk</kbd> · tıkla · dokun &nbsp;|&nbsp; <kbd>P</kbd> duraklat · <kbd>M</kbd> ses</p>
+        </div>
+      </section>
+
+      <section id="over" class="screen hidden">
+        <div class="card">
+          <p class="kicker">Şantiye kapandı</p>
+          <h2 id="overTitle">Bina yıkıldı!</h2>
+          <div class="results">
+            <div><span id="overFloors">0</span><small>kat</small></div>
+            <div><span id="overScore">0</span><small>puan</small></div>
+            <div><span id="overBest">0</span><small>en iyi</small></div>
+          </div>
+          <button id="againBtn" class="primary">Yeniden inşa et</button>
+        </div>
+      </section>
+
+      <section id="pause" class="screen hidden">
+        <div class="card small">
+          <h2>Mola</h2>
+          <p class="lead">Çay molası. Devam için dokun ya da <kbd>P</kbd>.</p>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
