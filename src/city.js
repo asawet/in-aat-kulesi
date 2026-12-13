@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { addWorldWeathering } from './weathering.js';
 import { crownGeometry, leafMaterial } from './trees.js';
+import { bakeVertexColors, bakeTextured } from './props.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { assets } from './assets.js';
 
@@ -382,7 +383,7 @@ export function createCity(scene) {
       walkGeos.push(g);
     }
   }
-  const walks = new THREE.Mesh(mergeGeometries(walkGeos), new THREE.MeshStandardMaterial({ color: 0xc9c1b2, roughness: 0.95 }));
+  const walks = new THREE.Mesh(mergeGeometries(walkGeos), new THREE.MeshStandardMaterial({ color: 0xa9a194, roughness: 0.95 }));
   walks.receiveShadow = true;
   scene.add(walks);
 
@@ -513,14 +514,22 @@ export function createCity(scene) {
       }
     }
   }
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 1 }), treeSpots.length);
+  // Yakın ağaçlar: Quaternius Nature (CC0) modelleri; uzaktakiler hafif yaprak kartları
+  const natureKeys = USE_MODEL_TREES ? NATURE_TREES.filter((k) => assets.nature[k]) : [];
+  const NEAR = 120;
+  const useModel = ([x, z]) => Math.hypot(x, z) <= NEAR && !(z > 24 && z < 52 && x > -36 && x < 30);
+  const nearSpots = natureKeys.length ? treeSpots.filter(useModel) : [];
+  const farSpots = natureKeys.length ? treeSpots.filter((sp) => !useModel(sp)) : treeSpots;
+  if (nearSpots.length) addNatureTrees(scene, nearSpots, natureKeys, rnd);
+  addParkPlants(scene, rnd);
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 1 }), farSpots.length);
   const crownGeo = crownGeometry(7);
-  const crown = new THREE.InstancedMesh(crownGeo, leafMaterial(), treeSpots.length);
+  const crown = new THREE.InstancedMesh(crownGeo, leafMaterial(), farSpots.length);
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const sc = new THREE.Vector3();
   const tint = new THREE.Color();
-  treeSpots.forEach(([x, z], i) => {
+  farSpots.forEach(([x, z], i) => {
     const s = 0.8 + rnd() * 0.5;
     m4.compose(new THREE.Vector3(x, 1.3, z), q, sc.set(1, s, 1));
     trunk.setMatrixAt(i, m4);
@@ -530,6 +539,7 @@ export function createCity(scene) {
   });
   trunk.castShadow = crown.castShadow = true;
   scene.add(trunk, crown);
+  city.treeCount = { near: nearSpots.length, far: farSpots.length };
 
   const lampGeo = mergeGeometries([
     new THREE.CylinderGeometry(0.06, 0.08, 5, 6).translate(0, 2.5, 0),
@@ -543,54 +553,10 @@ export function createCity(scene) {
   });
   scene.add(lamps);
 
-  // Arabalar
-  const carColors = [0xd94141, 0xf2f2f2, 0x2f5fa8, 0x333333, 0xe0c341, 0x5aa36b, 0xc0c4c8, 0x8a2f2f];
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1d2833, roughness: 0.1, metalness: 0.6 });
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
-  const wheelGeo = new THREE.CylinderGeometry(0.33, 0.33, 0.25, 10).rotateX(Math.PI / 2);
-  const bodyGeoCar = new THREE.BoxGeometry(4.1, 0.75, 1.8);
-  const cabGeo = new THREE.BoxGeometry(2.1, 0.65, 1.62);
-  const lanes = [];
-  for (const z of roadsZ) lanes.push({ axis: 'x', c: z, dir: 1 }, { axis: 'x', c: z, dir: -1 });
-  for (const x of roadsX) lanes.push({ axis: 'z', c: x, dir: 1 }, { axis: 'z', c: x, dir: -1 });
-  for (let i = 0; i < 34; i++) {
-    const lane = lanes[i % lanes.length];
-    const car = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], roughness: 0.35, metalness: 0.4 });
-    const b = new THREE.Mesh(bodyGeoCar, mat);
-    b.position.y = 0.72;
-    const cab = new THREE.Mesh(cabGeo, glassMat);
-    cab.position.set(-0.2, 1.4, 0);
-    b.castShadow = true;
-    car.add(b, cab);
-    for (const [wx, wz] of [[1.3, 0.85], [-1.3, 0.85], [1.3, -0.85], [-1.3, -0.85]]) {
-      const w = new THREE.Mesh(wheelGeo, wheelMat);
-      w.position.set(wx, 0.33, wz);
-      car.add(w);
-    }
-    const off = lane.dir * 2.1;
-    const along = -190 + rnd() * 380;
-    if (lane.axis === 'x') {
-      car.position.set(along, 0, lane.c + off);
-      car.rotation.y = lane.dir > 0 ? 0 : Math.PI;
-    } else {
-      car.position.set(lane.c - off, 0, along);
-      car.rotation.y = lane.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
-    }
-    car.userData = { lane, v: 7 + rnd() * 7 };
-    scene.add(car);
-    city.cars.push(car);
-  }
-
-  city.update = (dt) => {
-    for (const car of city.cars) {
-      const { lane, v } = car.userData;
-      const p = lane.axis === 'x' ? 'x' : 'z';
-      car.position[p] += lane.dir * v * dt;
-      if (car.position[p] > 200) car.position[p] = -200;
-      if (car.position[p] < -200) car.position[p] = 200;
-    }
-  };
+  // Arabalar: Kenney Car Kit (CC0), tür başına tek InstancedMesh
+  const carKeys = CAR_TYPES.filter((k) => assets.cars[k]);
+  if (carKeys.length) Object.assign(city, createTraffic(scene, carKeys, roadsX, roadsZ, RW, rnd));
+  else city.update = () => {};
   return city;
 }
 
@@ -780,4 +746,197 @@ function addOuterTown(scene, rnd) {
   bodies.count = roofs.count = k;
   bodies.receiveShadow = roofs.receiveShadow = true;
   scene.add(bodies, roofs);
+}
+
+// Neon-high QA (R4): low-poly taçlar yarı-gerçekçi sahneyle çatıştı → kapalı, yaprak kartları kullanılıyor
+const USE_MODEL_TREES = false;
+const NATURE_TREES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'BirchTree_1', 'BirchTree_2'];
+const CAR_TYPES = ['sedan', 'taxi', 'hatchback_sports', 'suv', 'van', 'sedan_sports', 'suv_luxury', 'delivery', 'truck', 'police', 'ambulance'];
+// Boyanan türler (taksi sarı, polis/ambulans kendi rengiyle kalır)
+const PAINTED = new Set(['sedan', 'hatchback_sports', 'suv', 'van', 'sedan_sports', 'suv_luxury', 'delivery', 'truck']);
+// Türkiye sokak paleti: çoğu beyaz/gümüş/füme; doygun renk az
+const CAR_PAINT = [0xe9e9e6, 0xe9e9e6, 0xdcdcd8, 0xa9adb1, 0xa9adb1, 0x6c7075, 0x3f4247, 0x1e2023, 0x26324d, 0x5b1f24, 0xb4a585, 0x7d2a22];
+// Kenney araçları tombul: yükseklik ve genişlik kısılır (gerçek binek ≈ 1.8 × 1.5 × 4.3 m)
+const CAR_SCALE = new THREE.Vector3(1.22, 1.1, 1.62);
+const CAR_YAW = Math.PI / 2; // model +Z'ye bakıyor; oyunda +X yönü 0 açı
+
+let natureMat = null;
+function getNatureMat() {
+  if (!natureMat) natureMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: false });
+  return natureMat;
+}
+
+function addNatureTrees(scene, spots, keys, rnd) {
+  const buckets = keys.map(() => []);
+  for (const sp of spots) buckets[Math.floor(rnd() * keys.length)].push(sp);
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const sc = new THREE.Vector3();
+  const tint = new THREE.Color();
+  keys.forEach((k, bi) => {
+    const list = buckets[bi];
+    if (!list.length) return;
+    const geo = bakeVertexColors(assets.nature[k], true);
+    if (!geo) return;
+    const im = new THREE.InstancedMesh(geo, getNatureMat(), list.length);
+    list.forEach(([x, z], i) => {
+      const s = 1.7 + rnd() * 0.7;
+      m4.compose(new THREE.Vector3(x, 0, z), q.setFromEuler(e.set(0, rnd() * 6.28, 0)), sc.set(s, s * (0.9 + rnd() * 0.25), s));
+      im.setMatrixAt(i, m4);
+      im.setColorAt(i, tint.setHSL(0.1 + rnd() * 0.12, 0.25, 0.85 + rnd() * 0.3));
+    });
+    im.castShadow = im.receiveShadow = true;
+    im.name = `tree_${k}`;
+    scene.add(im);
+  });
+}
+
+// Park kenarına çalı, yol kenarına çiçek (CC0 Nature)
+function addParkPlants(scene, rnd) {
+  const spots = { Bush_1: [], Bush_2: [], BushBerries_1: [], Flowers: [], Plant_1: [] };
+  for (let x = -30; x <= 24; x += 2.6) {
+    if (Math.abs(x + 3) < 2.5) continue;
+    for (const z of [25.6, 47.4]) {
+      const k = ['Bush_1', 'Bush_2', 'BushBerries_1'][Math.floor(rnd() * 3)];
+      spots[k].push([x + rnd() * 0.8, z + (rnd() - 0.5) * 0.6, 1.1 + rnd() * 0.5]);
+    }
+  }
+  for (let z = 26.5; z < 47; z += 1.3) {
+    for (const x of [-5.1, -0.9]) if (rnd() < 0.8) spots[rnd() < 0.7 ? 'Flowers' : 'Plant_1'].push([x + (rnd() - 0.5) * 0.4, z, 0.9 + rnd() * 0.5]);
+  }
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const sc = new THREE.Vector3();
+  for (const [k, list] of Object.entries(spots)) {
+    if (!list.length || !assets.nature[k]) continue;
+    const geo = bakeVertexColors(assets.nature[k], k.startsWith('Bush'));
+    const im = new THREE.InstancedMesh(geo, getNatureMat(), list.length);
+    list.forEach(([x, z, s], i) => {
+      m4.compose(new THREE.Vector3(x, 0.04, z), q.setFromEuler(e.set(0, rnd() * 6.28, 0)), sc.set(s, s, s));
+      im.setMatrixAt(i, m4);
+    });
+    im.receiveShadow = true;
+    im.castShadow = k.startsWith('Bush');
+    scene.add(im);
+  }
+}
+
+// Akan trafik + park etmiş araçlar. Hepsi instanced: tür başına 1 çizim çağrısı.
+function createTraffic(scene, keys, roadsX, roadsZ, RW, rnd) {
+  const lanes = [];
+  for (const z of roadsZ) lanes.push({ axis: 'x', c: z, dir: 1 }, { axis: 'x', c: z, dir: -1 });
+  for (const x of roadsX) lanes.push({ axis: 'z', c: x, dir: 1 }, { axis: 'z', c: x, dir: -1 });
+  const moving = [];
+  const parked = [];
+  for (let i = 0; i < 34; i++) {
+    const lane = lanes[i % lanes.length];
+    const special = i === 5 || i === 21; // trafikte bir polis, bir ambulans
+    const type = special ? Math.min(keys.length - 1, i === 5 ? 9 : 10) : Math.floor(rnd() * Math.min(9, keys.length));
+    moving.push({ lane, along: -190 + rnd() * 380, v: 7 + rnd() * 7, type });
+  }
+  // Park: yol kenarları, kavşaklar ve yaya geçitleri hariç, merkeze yakın
+  const nearCross = (a, list) => list.some((c) => Math.abs(c - a) < RW / 2 + 5);
+  for (const z of roadsZ) {
+    for (let x = -120; x < 120; x += 5.2) {
+      if (nearCross(x, roadsX)) continue;
+      for (const s of [-1, 1]) if (rnd() < 0.32) parked.push({ x: x + rnd() * 0.6, z: z + s * 3.45, yaw: s > 0 ? 0 : Math.PI, type: Math.floor(rnd() * Math.min(9, keys.length)) });
+    }
+  }
+  for (const x of roadsX) {
+    for (let z = -120; z < 120; z += 5.2) {
+      if (nearCross(z, roadsZ)) continue;
+      for (const s of [-1, 1]) if (rnd() < 0.32) parked.push({ x: x + s * 3.45, z: z + rnd() * 0.6, yaw: s > 0 ? Math.PI / 2 : -Math.PI / 2, type: Math.floor(rnd() * Math.min(9, keys.length)) });
+    }
+  }
+  const counts = keys.map(() => 0);
+  for (const c of [...moving, ...parked]) c.idx = counts[c.type]++;
+  const meshes = keys.map((k, i) => {
+    const b = bakeTextured(assets.cars[k]);
+    const n = Math.max(1, counts[i]);
+    const painted = PAINTED.has(k);
+    const paint = new Float32Array(n * 3);
+    const col = new THREE.Color();
+    for (let j = 0; j < n; j++) {
+      col.setHex(CAR_PAINT[Math.floor(rnd() * CAR_PAINT.length)]);
+      paint.set([col.r, col.g, col.b], j * 3);
+    }
+    b.geometry.setAttribute('paint', new THREE.InstancedBufferAttribute(paint, 3));
+    const im = new THREE.InstancedMesh(b.geometry, carMaterial(b.material, painted), n);
+    im.count = counts[i];
+    im.castShadow = true;
+    im.receiveShadow = true;
+    im.name = `car_${k}`;
+    scene.add(im);
+    return im;
+  });
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const sc = CAR_SCALE;
+  const pos = new THREE.Vector3();
+  const place = (c, x, z, yaw) => {
+    m4.compose(pos.set(x, 0.02, z), q.setFromEuler(e.set(0, yaw + CAR_YAW, 0)), sc);
+    meshes[c.type].setMatrixAt(c.idx, m4);
+  };
+  for (const c of parked) place(c, c.x, c.z, c.yaw);
+  const placeMoving = (c) => {
+    const { lane } = c;
+    const off = lane.dir * 1.25;
+    if (lane.axis === 'x') place(c, c.along, lane.c + off, lane.dir > 0 ? 0 : Math.PI);
+    else place(c, lane.c - off, c.along, lane.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+  };
+  for (const c of moving) placeMoving(c);
+  for (const m of meshes) m.instanceMatrix.needsUpdate = true;
+  return {
+    cars: moving,
+    parkedCount: parked.length,
+    update(dt) {
+      for (const c of moving) {
+        c.along += c.lane.dir * c.v * dt;
+        if (c.along > 200) c.along = -200;
+        if (c.along < -200) c.along = 200;
+        placeMoving(c);
+      }
+      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
+// Kenney paletindeki doygun gövde rengini (yüksek doygunluklu texel) örnek başına gerçekçi boyayla değiştirir.
+// Cam, lastik, far gibi düşük doygunluklu kısımlar olduğu gibi kalır.
+const carMats = {};
+function carMaterial(base, painted) {
+  const key = painted ? 'p' : 'n';
+  if (carMats[key]) return carMats[key];
+  const m = base.clone();
+  m.roughness = 0.38;
+  m.metalness = 0.25;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uPainted = { value: painted ? 1 : 0 };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 paint;\nvarying vec3 vPaint;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPaint;\nuniform float uPainted;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        {
+          vec3 c = diffuseColor.rgb;
+          float mx = max(c.r, max(c.g, c.b));
+          float mn = min(c.r, min(c.g, c.b));
+          float sat = (mx - mn) / (mx + 1e-4);
+          float body = smoothstep(0.35, 0.55, sat) * uPainted;
+          float shade = clamp(mx / 0.55, 0.55, 1.15);
+          vec3 grey = vec3(dot(c, vec3(0.3, 0.59, 0.11)));
+          vec3 muted = mix(grey, c, 0.55); // boyanmayan türlerde de pastel doygunluğu kıs
+          diffuseColor.rgb = mix(muted, vPaint * shade, body);
+        }`
+      );
+  };
+  m.customProgramCacheKey = () => 'car-' + key;
+  carMats[key] = m;
+  return m;
 }

@@ -3,6 +3,30 @@ import * as THREE from 'three';
 import { WINDOW_SLOTS } from './floorMesh.js';
 import { CFG } from './config.js';
 import { SPEAKER, PRIORITY, createLinePicker } from './lines.js';
+import { peopleReady, makePerson, CLIP } from './people.js';
+
+// İskeletli model ölçüsü (pencereden okunabilsin diye hafif büyük) ve kalça yüksekliği
+const WIN_S = 1.15;
+const HIP = 0.95;
+const KIND_CLIP = {
+  perfect: [CLIP.dance],
+  sway: [CLIP.talk],
+  dust: [CLIP.talk],
+  hard: [CLIP.shock, CLIP.talk],
+  miss: [CLIP.shock, CLIP.talk],
+  collapse: [CLIP.shock, CLIP.talk],
+};
+
+function buildModelCharacter(type) {
+  const person = makePerson(type);
+  const g = new THREE.Group();
+  person.root.scale.setScalar(WIN_S);
+  person.root.position.y = -HIP * WIN_S; // grup orijini = kalça: pencereden eğilme pivotu
+  g.add(person.root);
+  g.visible = false;
+  g.userData = { person, type, model: true };
+  return g;
+}
 
 const SKIN = 0xe2b28c;
 const DUR = 2.2;
@@ -126,7 +150,8 @@ function buildCharacter(type) {
 }
 
 export function createResidents(camera, overlay) {
-  const chars = { teyze: buildCharacter('teyze'), dayi: buildCharacter('dayi'), genc: buildCharacter('genc') };
+  const build = peopleReady() ? buildModelCharacter : buildCharacter;
+  const chars = { teyze: build('teyze'), dayi: build('dayi'), genc: build('genc') };
   const opening = new THREE.Mesh(
     new THREE.PlaneGeometry(1.25, 1.45),
     new THREE.MeshBasicMaterial({ color: 0x0d0f14, transparent: true, opacity: 0 })
@@ -185,6 +210,12 @@ export function createResidents(camera, overlay) {
       bubble.textContent = active.text;
       bubble.className = `bubble ${type} ${kind}`;
       bubble.style.display = 'block';
+      if (char.userData.model) {
+        const [first, next] = KIND_CLIP[kind] || [CLIP.talk];
+        const p = char.userData.person;
+        if (next) p.play(first, 0.1, true, () => p.play(next, 0.3));
+        else p.play(first, 0.1);
+      }
       return true;
     },
     update(dt, time) {
@@ -193,6 +224,11 @@ export function createResidents(camera, overlay) {
       const { char, slot, t } = active;
       const out = t < 0.3 ? easeOutBack(t / 0.3) : t > DUR - 0.3 ? Math.max(0, (DUR - t) / 0.3) : 1;
       const isWin = slot.kind === 'window';
+      if (char.userData.model) {
+        updateModel(dt, out, isWin);
+        if (t >= DUR) detach();
+        return;
+      }
       const z0 = isWin ? CFG.floorD / 2 - 0.45 : CFG.floorD / 2 - 0.2;
       const z1 = isWin ? CFG.floorD / 2 + 0.55 : slot.z;
       char.position.set(slot.x, isWin ? slot.y - 0.55 : slot.y + 0.6, z0 + (z1 - z0) * out);
@@ -215,9 +251,32 @@ export function createResidents(camera, overlay) {
         armR.rotation.z = 2.3 + Math.sin(time * 14) * 0.4; // yumruk sallama
         armR.rotation.x = -0.4;
       }
-      // Balon konumu
+      placeBubble(head, t);
+      if (t >= DUR) detach();
+    },
+    clear: detach,
+  };
+
+  function updateModel(dt, out, isWin) {
+    const { char, slot } = active;
+    const p = char.userData.person;
+    p.update(dt);
+    const halfD = CFG.floorD / 2;
+    if (isWin) {
+      // Kalça içeride kalır, gövde pencereden dışarı eğilir; koyu açıklık düzlemi bacakları örter
+      char.position.set(slot.x, slot.y - 0.33, halfD - 0.9 + 0.75 * out);
+      char.rotation.x = 0.62 * out;
+    } else {
+      char.position.set(slot.x, slot.y - 0.1 + HIP * WIN_S, halfD - 0.6 + (slot.z - halfD + 0.6) * out);
+      char.rotation.x = 0;
+    }
+    opening.material.opacity = Math.min(1, out * 1.5) * 0.95;
+    placeBubble(p.head || char, active.t, 0.35);
+  }
+
+  function placeBubble(head, t, lift = 0.5) {
       head.getWorldPosition(tmp);
-      tmp.y += 0.5;
+      tmp.y += lift;
       tmp.project(camera);
       const w = overlay.clientWidth;
       const h = overlay.clientHeight;
@@ -233,10 +292,7 @@ export function createResidents(camera, overlay) {
         bubble.style.display = t > 0.12 && t < DUR - 0.1 ? 'block' : 'none';
         bubble.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${Math.min(1, (t - 0.12) * 6).toFixed(2)})`;
       }
-      if (t >= DUR) detach();
-    },
-    clear: detach,
-  };
+  }
 }
 
 function easeOutBack(x) {

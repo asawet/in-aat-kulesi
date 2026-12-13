@@ -17,6 +17,8 @@ Konsept kaynağı: `docs/konsept.md` (kullanıcının dosyası; kurallarına uyu
 - `src/game.js`: döngü, sahne, kamera, yıkılma, bot
 - `src/floorMesh.js`: kat ve dükkân modelleri (şimdilik prosedürel yer tutucu)
 - `src/environment.js`, `crane.js`, `dust.js`, `residents.js`, `textures.js`, `audio.js`
+- `src/people.js` (iskeletli karakter + klipler), `streetLife.js` (sokak hayatı), `props.js` (CC0 modelleri instanced'a hazırlama)
+- `tools/bl_*.py`: CC0 paketlerini GLB'ye çeviren Blender arka plan betikleri (`blender -b --factory-startup --python ...`)
 - `qa/`: test ekran görüntüleri (git dışı)
 
 ## Komutlar

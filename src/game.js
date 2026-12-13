@@ -18,10 +18,12 @@ import { createEnvironment } from './environment.js';
 import { createCrane } from './crane.js';
 import { createDust } from './dust.js';
 import { createResidents } from './residents.js';
+import { createStreetLife } from './streetLife.js';
 import { reactionForLanding } from './lines.js';
 import { alignPct, alignTier, nextSeries } from './alignment.js';
 import { loadPhysics, physicsReady, createRubbleWorld } from './physics.js';
 import { createPost } from './post.js';
+import { assets } from './assets.js';
 import * as audio from './audio.js';
 
 const H = CFG.floorH;
@@ -39,8 +41,14 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   const scene = new THREE.Scene();
   // Cam ve metallere yansıma için ortam haritası
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.45;
+  if (assets.hdr) {
+    // CC0 gök HDRI'si (Poly Haven): gerçek gökyüzü ışığı ve cam yansıması
+    scene.environment = pmrem.fromEquirectangular(assets.hdr).texture;
+    scene.environmentIntensity = 0.45;
+  } else {
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+  }
   const roofCap = buildRoofCap();
   let quality = 3; // malzeme kalitesi (M3'te yükseltmeden gelecek)
   const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 2000);
@@ -51,6 +59,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   const crane = createCrane(scene);
   const dust = createDust(scene);
   const residents = createResidents(camera, overlay);
+  const street = createStreetLife(scene);
 
   const ground = buildGroundFloor();
   scene.add(ground.group);
@@ -315,6 +324,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   }
 
   function react(kind) {
+    street.react(kind);
     if (residents.trigger(kind, vis, tower.lean)) {
       reactionsSeen[kind]++;
       audio.playPop();
@@ -536,6 +546,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
 
     dust.update(dt);
     residents.update(dt, time);
+    street.update(dt);
     updateCamera(dt, n);
     env.update(dt, camera.position.y, Math.min(1, n / 30));
   }
@@ -698,6 +709,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
       return { p50: out[Math.floor(n * 0.5)], p95: out[Math.floor(n * 0.95)], max: out[n - 1] };
     },
     post,
+    street,
     scene,
     camera,
     get drawCalls() {

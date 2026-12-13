@@ -35,4 +35,11 @@
 - 2026-12-13 — Kalıcı atılan katlarda `disposeFloor` (yalnız kata özel çamaşır geometrisi) — her oyunda ~58 geometri sızıyordu
 - 2026-12-13 — Gerçekçilik dilimi R1 (kullanıcı isteği + referans video `qa/ref/oyun.mp4`): son işleme (postprocessing Zlib + n8ao AO), dünya koordinatlı eskime shader'ı, Amasya panorama bandı, şantiye sahası, uzak vinçler, yaprak kartlı ağaçlar, kümülüs bulutlar, toprak tonlu palet
 - 2026-12-13 — Referans video başka birinin içeriği: yalnız görsel ders alınır (eskimiş beton, derin balkon, canlı gök); hiçbir kare/varlık kopyalanmaz, dosya git dışında
-- 2026-12-13 — İnternetten varlık indirme (Poly Haven, Quaternius, Kenney — CC0) kullanıcı onayı bekliyor; o zamana dek kendi üretimimiz
+- 2026-12-13 — İnternetten varlık indirme (Poly Haven, Quaternius, Kenney — CC0) kullanıcı onayı bekliyor; o zamana dek kendi üretimimiz → değişti, bkz. aşağı (R4)
+- 2026-12-13 — R4: kullanıcı "evet indir hepsini kullan" dedi; 5 CC0 paket indirildi (Poly Haven HDRI, Kenney Car Kit, Quaternius UBC + UAL + Nature), lisans dosyaları tek tek doğrulandı
+- 2026-12-13 — Dönüştürme Blender arka plan modunda (`blender -b`, `tools/bl_*.py`) — kullanıcının canlı Blender sahnesine dokunmamak için
+- 2026-12-13 — Karakter giysileri dokuya UV alanında boyanır (bölge = baskın kemik + konum); saç/kaş/göz tek köşe-renkli malzeme → karakter başına 2 çizim çağrısı; animasyonlar ayrı `char_anims.glb` (kemik adlarıyla bağlanır)
+- 2026-12-13 — Araçlar tür başına InstancedMesh (eski 34 kutu-araba ≈ 238 mesh yerine 11 çağrı); Kenney renkleri shader'da Türkiye sokak paletine çevrilir, oranlar basıklaştırılır (1.22×1.1×1.62); taksi sarı kalır
+- 2026-12-13 — Quaternius low-poly ağaçlar denendi, Neon-high QA "oyuncak/asset-flip" dedi → kapatıldı (`USE_MODEL_TREES=false`), yaprak kartlı ağaçlar kaldı; paketten yalnız çalı/çiçek kullanılıyor
+- 2026-12-13 — HDRI `scene.environment` (yoğunluk 0.45); arka plan gökyüzü hâlâ kendi degrade + panorama (HDRI gökyüzü panoramayla çakışırdı)
+- 2026-12-13 — Sokak hayatı (`src/streetLife.js`): 5 izleyici, 3 yürüyen, bankta 2 kişi; kule olaylarına klip değiştirerek tepki; ayak altı leke gölgesi (InstancedMesh)

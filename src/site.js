@@ -205,10 +205,10 @@ export function createSite(scene) {
   );
   add(bags, new THREE.MeshStandardMaterial({ color: 0xd9d0bd, roughness: 1 }));
   add(orange, new THREE.MeshStandardMaterial({ color: 0xff6a13, roughness: 0.6 }));
-  add(white, new THREE.MeshStandardMaterial({ color: 0xf1efe9, roughness: 0.6 }));
+  add(white, new THREE.MeshStandardMaterial({ color: 0xd9d5cb, roughness: 0.8 }));
   add(steel, new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.7, metalness: 0.6 }));
-  add(blue, new THREE.MeshStandardMaterial({ color: 0x2f62a8, roughness: 0.5 }));
-  add([cont], new THREE.MeshStandardMaterial({ map: corr, color: 0xe2e6e8, roughness: 0.55, metalness: 0.3 }));
+  add(blue, new THREE.MeshStandardMaterial({ color: 0x35598a, roughness: 0.8 }));
+  add([cont], new THREE.MeshStandardMaterial({ map: corr, color: 0xbfc0bb, roughness: 0.78, metalness: 0.2 }));
 
   // Kum yığını
   const sandGeo = new THREE.SphereGeometry(3.2, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
