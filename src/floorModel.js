@@ -77,7 +77,7 @@ const clothMats = CLOTHES.map((c) => new THREE.MeshStandardMaterial({ color: c, 
 /**
  * quality: 1 (sıvasız beton) .. 5 (yeni boya, tüm donatılar). Döner: oyunun beklediği kat nesnesi.
  */
-export function buildFloor(rng = Math.random, quality = 3) {
+export function buildFloor(rng = Math.random, quality = 3, index = 0) {
   if (!assets.ready || !assets.floors.A) return buildProceduralFloor(rng);
   const keys = Object.keys(assets.floors);
   const variant = keys[Math.floor(rng() * keys.length)];
@@ -135,6 +135,7 @@ export function buildFloor(rng = Math.random, quality = 3) {
         break;
     }
   });
+  if (index > 0) group.add(stencilDecal(index));
   // Kademe 1'de donatı yok; kademe 2'de yarı yarıya
   const props = [];
   if (propRoot) propRoot.traverse((o) => o.isMesh && props.push(o));
@@ -203,4 +204,62 @@ export function disposeFloor(f) {
   f.group.traverse((o) => {
     if (o.isMesh && o.userData.owned) o.geometry.dispose();
   });
+}
+
+// Prefabrik panel kat numarası: yan duvara şablonla sprey boyanmış "K-07" (tek atlas dokusu, kat başına UV)
+let stencilTex = null;
+let stencilMat = null;
+function stencilAtlas() {
+  if (stencilTex) return stencilTex;
+  const S = 1024;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, S, S);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (let i = 0; i < 64; i++) {
+    const cx = (i % 8) * 128 + 64;
+    const cy = Math.floor(i / 8) * 128 + 64;
+    g.font = 'bold 50px Impact, "Arial Black", sans-serif';
+    g.fillStyle = 'rgba(28,26,24,0.85)';
+    const txt = `K-${String(i + 1).padStart(2, '0')}`;
+    g.fillText(txt, cx, cy);
+    // sprey dağılması
+    for (let k = 0; k < 60; k++) {
+      g.fillStyle = `rgba(28,26,24,${Math.random() * 0.25})`;
+      g.fillRect(cx - 55 + Math.random() * 110, cy - 28 + Math.random() * 56, 1.5, 1.5);
+    }
+    // şablon köprüleri (harflerde ince boşluk)
+    g.fillStyle = 'rgba(0,0,0,0)';
+    g.clearRect(cx - 60, cy - 2, 120, 3);
+  }
+  stencilTex = new THREE.CanvasTexture(c);
+  stencilTex.colorSpace = THREE.SRGBColorSpace;
+  stencilTex.anisotropy = 4;
+  stencilMat = new THREE.MeshStandardMaterial({
+    map: stencilTex,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    roughness: 0.95,
+  });
+  return stencilTex;
+}
+
+function stencilDecal(index) {
+  stencilAtlas();
+  const i = (index - 1) % 64;
+  const g = new THREE.PlaneGeometry(1.3, 0.65);
+  const u0 = (i % 8) / 8;
+  const v0 = 1 - (Math.floor(i / 8) + 1) / 8;
+  const uv = g.attributes.uv;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) / 8, v0 + (uv.getY(k) * 0.5 + 0.25) / 8);
+  const m = new THREE.Mesh(g, stencilMat);
+  m.userData.owned = true;
+  m.rotation.y = Math.PI / 2;
+  m.position.set(CFG.floorW / 2 + 0.03, 0.55, CFG.floorD / 2 - 1.1);
+  m.renderOrder = 1;
+  return m;
 }

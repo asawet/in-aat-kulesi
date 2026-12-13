@@ -49,9 +49,12 @@ export function createFacadeMaterial({ map, brickMap, color, damage = 0.4, seed 
           diffuseColor.rgb = mix(diffuseColor.rgb, brick, mask);
           diffuseColor.rgb *= 1.0 - rim * 0.35;
         }
-        { vec3 wp = vObjPos + vec3(seed * 13.7, 1.2, 0.0); ${weatherChunk(3.0)} }`
+        { vec3 wp = vObjPos + vec3(seed * 13.7, 1.2, 0.0); ${weatherChunk(3.0)} }
+        // Kat derzi: alt ve üst kenarda koyu birleşim gölgesi + kir birikimi
+        diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 0.25, vObjPos.y)) * 0.45;
+        diffuseColor.rgb *= 1.0 - smoothstep(2.82, 3.0, vObjPos.y) * 0.3;`
       );
   };
-  mat.customProgramCacheKey = () => 'facade-v2';
+  mat.customProgramCacheKey = () => 'facade-v3';
   return mat;
 }

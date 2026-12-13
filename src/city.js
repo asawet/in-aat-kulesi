@@ -11,25 +11,25 @@ const PASTEL = ['#e4d9c0', '#d8c4a0', '#d3ad72', '#d1a08a', '#c9c6be', '#ebe4d4'
 // ---------------------------------------------------------------- cephe dokusu (4 bölme × 1 kat)
 function facadeCanvas() {
   const c = document.createElement('canvas');
-  c.width = 1024;
+  c.width = 2048;
   c.height = 256;
   const g = c.getContext('2d');
   const pl = assets.tex.plaster?.image;
   if (pl) {
-    for (let x = 0; x < 1024; x += 256) g.drawImage(pl, 0, 0, pl.width, pl.height / 4, x, 0, 256, 256);
+    for (let x = 0; x < 2048; x += 256) g.drawImage(pl, 0, (x / 256 % 4) * pl.height / 4, pl.width, pl.height / 4, x, 0, 256, 256);
   } else {
     g.fillStyle = '#f1ede4';
-    g.fillRect(0, 0, 1024, 256);
+    g.fillRect(0, 0, 2048, 256);
   }
   // kat arası kuşak
   g.fillStyle = 'rgba(0,0,0,0.10)';
-  g.fillRect(0, 0, 1024, 14);
+  g.fillRect(0, 0, 2048, 14);
   g.fillStyle = 'rgba(255,255,255,0.35)';
-  g.fillRect(0, 14, 1024, 4);
+  g.fillRect(0, 14, 2048, 4);
   const rnd = mulberry(7);
-  for (let b = 0; b < 4; b++) {
+  for (let b = 0; b < 8; b++) {
     const x0 = b * 256;
-    const balcony = b === 1 || b === 2;
+    const balcony = [1, 2, 5, 6].includes(b) ? rnd() < 0.85 : rnd() < 0.15;
     const ww = balcony ? 92 : 104;
     const wh = balcony ? 170 : 122;
     const wx = x0 + 128 - ww / 2;
@@ -72,26 +72,33 @@ function facadeCanvas() {
       g.fillRect(x0 + 40, 160, 176, 6);
       for (let i = 0; i <= 22; i++) g.fillRect(x0 + 40 + i * 8, 160, 3, 72);
       // kilim ya da çamaşır
-      if (rnd() < 0.5) {
-        g.fillStyle = ['#a4302a', '#7c2a4a', '#2f4a7a'][Math.floor(rnd() * 3)];
+      const r = rnd();
+      if (r < 0.2) {
+        g.fillStyle = ['#8e3a30', '#6e3a4a', '#3a4a6a'][Math.floor(rnd() * 3)];
         g.fillRect(x0 + 70 + rnd() * 60, 158, 40, 80);
         g.fillStyle = 'rgba(240,220,170,0.8)';
         g.fillRect(x0 + 80 + rnd() * 50, 180, 20, 6);
-      } else {
+      } else if (r < 0.55) {
         for (let i = 0; i < 5; i++) {
           g.fillStyle = ['#ffffff', '#d94141', '#3f7fd9', '#f2d15c', '#3fa65a'][i];
           g.fillRect(x0 + 60 + i * 28, 70, 20, 30);
         }
         g.fillStyle = '#ddd';
         g.fillRect(x0 + 50, 68, 160, 2);
+      } else {
+        // boş balkon: sandalye ve eşya gölgesi
+        g.fillStyle = 'rgba(60,55,50,0.55)';
+        g.fillRect(x0 + 60 + rnd() * 90, 196, 26, 34);
       }
       // saksılar
-      g.fillStyle = '#b5562f';
-      g.fillRect(x0 + 180, 148, 30, 14);
-      g.fillStyle = '#3f8f3a';
-      g.beginPath();
-      g.arc(x0 + 195, 144, 12, 0, Math.PI * 2);
-      g.fill();
+      if (rnd() < 0.6) {
+        g.fillStyle = '#b5562f';
+        g.fillRect(x0 + 180, 148, 30, 14);
+        g.fillStyle = '#3f8f3a';
+        g.beginPath();
+        g.arc(x0 + 195, 144, 12, 0, Math.PI * 2);
+        g.fill();
+      }
     } else {
       // denizlik + bazen klima
       g.fillStyle = '#efebe2';
@@ -111,7 +118,7 @@ function facadeCanvas() {
   dirt.addColorStop(0, 'rgba(60,40,20,0.10)');
   dirt.addColorStop(1, 'rgba(60,40,20,0)');
   g.fillStyle = dirt;
-  g.fillRect(0, 0, 1024, 256);
+  g.fillRect(0, 0, 2048, 256);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -231,7 +238,7 @@ function bodyGeo(x, z, w, d, h, color, rnd, y0 = 0, storey = 3, vOff = 0) {
   const pos = g.attributes.position;
   const nor = g.attributes.normal;
   const uv = g.attributes.uv;
-  const off = Math.floor(rnd() * 4) * 3;
+  const off = Math.floor(rnd() * 8) * 3;
   for (let i = 0; i < pos.count; i++) {
     const px = pos.getX(i);
     const py = pos.getY(i) + h / 2 + y0;
@@ -242,7 +249,7 @@ function bodyGeo(x, z, w, d, h, color, rnd, y0 = 0, storey = 3, vOff = 0) {
     if (Math.abs(nor.getY(i)) > 0.5) {
       uv.setXY(i, 0.02, 0.02); // çatı altı / taban: düz sıva köşesi
     } else {
-      uv.setXY(i, (along + off) / 12, (py + vOff) / storey);
+      uv.setXY(i, (along + off) / (storey === 3 ? 24 : 12), (py + vOff) / storey);
     }
   }
   g.translate(x, h / 2 + y0, z);

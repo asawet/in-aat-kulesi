@@ -8,8 +8,8 @@ import { assets } from './assets.js';
 // Altın saat → gün batımı
 const DAY_TOP = new THREE.Color('#1f62c9');
 const DAY_HOR = new THREE.Color('#a9cdf0');
-const SUN_TOP = new THREE.Color('#33407e');
-const SUN_HOR = new THREE.Color('#ff9a62');
+const SUN_TOP = new THREE.Color('#41689f');
+const SUN_HOR = new THREE.Color('#f4bf92');
 const SUN_DAY = new THREE.Color('#fff0d8');
 const SUN_SET = new THREE.Color('#ff9a58');
 

@@ -154,7 +154,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
   }
 
   function spawnHanging() {
-    const f = buildFloor(Math.random, quality);
+    const f = buildFloor(Math.random, quality, tower.floors.length);
     f.shake = 0;
     scene.add(f.group);
     if (roofCap) f.group.add(roofCap); // çatı her zaman en üstteki (asılı) kata biner
@@ -699,6 +699,7 @@ export function createGame({ canvas, overlay, ui, bot = false, chaos = false }) 
     },
     post,
     scene,
+    camera,
     get drawCalls() {
       return renderer.info.render.calls;
     },
